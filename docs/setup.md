@@ -27,8 +27,29 @@ Every later week that changes the database adds a new numbered file in `supabase
 
 The app logs you in with a code sent by email. The code is needed because an app added to the iPhone Home Screen can't receive a login from a link opened in Safari. See `docs/decisions/0002-login-with-email-code.md`.
 
+Supabase's default emails contain only a link, and it won't let you edit them until you connect your own email sender (SMTP). A Gmail account works and is free.
+
+**3a. Connect Gmail as the sender (about 5 minutes)**
+
+1. Turn on 2-Step Verification for the Gmail account if it isn't already on: [myaccount.google.com](https://myaccount.google.com), then **Security**.
+2. Go to [myaccount.google.com/apppasswords](https://myaccount.google.com/apppasswords), create an app password named `Household Hub`, and copy the 16-character password. Google shows it only once.
+3. In Supabase, go to **Authentication → Emails**, click **Set up SMTP**, and turn on custom SMTP:
+
+   | Field | Value |
+   | --- | --- |
+   | Sender email | your Gmail address |
+   | Sender name | `Household Hub` |
+   | Host | `smtp.gmail.com` |
+   | Port | `465` |
+   | Username | your Gmail address |
+   | Password | the app password, without spaces |
+
+4. Click **Save**. Login emails now come from your Gmail address, and the templates become editable.
+
+**3b. Put the code in the emails**
+
 1. Go to **Authentication → Emails → Templates**, then choose **Magic Link**. Do steps 2–3 for this template, then repeat them for **Confirm signup**: someone logging in for the very first time may get that one instead.
-2. Replace the message body with:
+2. Switch the body to **Source** and replace it with:
 
    ```html
    <h2>Your Household Hub code</h2>
@@ -37,12 +58,15 @@ The app logs you in with a code sent by email. The code is needed because an app
    <p>Or, if you're using the app in Safari, <a href="{{ .ConfirmationURL }}">tap here to log in</a>.</p>
    ```
 
-3. Change the subject to `Your Household Hub code` and click **Save**.
-4. Go to **Authentication → URL Configuration**.
+3. Change the subject to `Your Household Hub code` and click **Save changes**.
+
+**3c. Allowed web addresses**
+
+1. Go to **Authentication → URL Configuration**.
    - **Site URL:** leave it for now. You'll set it in step 7 once the app has a web address.
    - **Redirect URLs:** add `http://localhost:5173/**`.
 
-Supabase's built-in email sender only allows a few emails per hour. That's plenty for two people logging in now and then. If you ever hit "rate limit exceeded", wait an hour, or connect a free email service later (the backlog lists this).
+Supabase also limits how many login emails go out per hour (**Authentication → Rate Limits**). The default is plenty for two people.
 
 ## 4. Copy the two keys
 
