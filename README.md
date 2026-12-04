@@ -2,7 +2,7 @@
 
 A phone-first web app for running the household: chores, cat care, groceries, recipes and budget. It's built one feature a week.
 
-**Status:** Week 1 done: login, households, members, pets. Next up (week 2): bottom tab bar, add to Home Screen, Philadelphia weather on Home.
+**Status:** Login, households, the installable Home Screen app, and the Chores tab are done. Next up: logging chores for someone else or at another time, and chore history (week 4).
 
 ## Start here
 
