@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { useHousehold } from '../../core/household/HouseholdContext'
 import { useAddPet, useHouseholdMembers, usePets, useRenameHousehold } from '../../core/household/hooks'
-import { signOut } from '../../core/auth/emailCode'
+import { signOut } from '../../core/auth/login'
 import { Button } from '../../ui/Button'
 import { Card } from '../../ui/Card'
 import { ErrorText } from '../../ui/ErrorText'

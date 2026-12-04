@@ -16,7 +16,7 @@ export const supabase = createClient<Database>(
     auth: {
       persistSession: true, // stay logged in on this phone
       autoRefreshToken: true,
-      detectSessionInUrl: true, // finishes login when you tap the email link in Safari
+      detectSessionInUrl: true, // finishes login if you ever arrive from an emailed link
     },
   },
 )

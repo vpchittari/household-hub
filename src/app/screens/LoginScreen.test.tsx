@@ -3,39 +3,63 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 // Replace the real login calls so the test never touches the network.
-vi.mock('../../core/auth/emailCode', async (importOriginal) => {
-  const real = await importOriginal<typeof import('../../core/auth/emailCode')>()
-  return { ...real, sendLoginEmail: vi.fn(), verifyLoginCode: vi.fn() }
+vi.mock('../../core/auth/login', async (importOriginal) => {
+  const real = await importOriginal<typeof import('../../core/auth/login')>()
+  return { ...real, logIn: vi.fn(), createAccount: vi.fn(async () => ({ needsEmailConfirmation: false })) }
 })
 
-import { sendLoginEmail, verifyLoginCode } from '../../core/auth/emailCode'
+import { createAccount, logIn } from '../../core/auth/login'
 import { LoginScreen } from './LoginScreen'
 
 describe('LoginScreen', () => {
   beforeEach(() => vi.clearAllMocks())
 
-  it('asks for an email, then the code from that email', async () => {
+  it('logs in with email and password', async () => {
     const user = userEvent.setup()
     render(<LoginScreen />)
 
-    const send = screen.getByRole('button', { name: 'Email me a code' })
-    expect(send).toBeDisabled()
+    const submit = screen.getByRole('button', { name: 'Log in' })
+    expect(submit).toBeDisabled()
     await user.type(screen.getByLabelText('Email'), 'me@example.com')
-    await user.click(send)
-    expect(sendLoginEmail).toHaveBeenCalledWith('me@example.com')
-
-    expect(await screen.findByText(/We sent a code to/)).toBeInTheDocument()
-    await user.type(screen.getByLabelText('Code from the email'), '123 456')
-    await user.click(screen.getByRole('button', { name: 'Log in' }))
-    expect(verifyLoginCode).toHaveBeenCalledWith('me@example.com', '123 456')
+    await user.type(screen.getByLabelText('Password'), 'secret')
+    await user.click(submit)
+    expect(logIn).toHaveBeenCalledWith('me@example.com', 'secret')
   })
 
-  it('shows the error if the email cannot be sent', async () => {
-    vi.mocked(sendLoginEmail).mockRejectedValueOnce(new Error('Email rate limit exceeded'))
+  it('creates an account with a password of 8+ characters', async () => {
+    const user = userEvent.setup()
+    render(<LoginScreen />)
+    await user.click(screen.getByRole('button', { name: /Create an account/ }))
+
+    await user.type(screen.getByLabelText('Email'), 'me@example.com')
+    await user.type(screen.getByLabelText('Password'), 'short')
+    const submit = screen.getByRole('button', { name: 'Create account' })
+    expect(submit).toBeDisabled()
+
+    await user.type(screen.getByLabelText('Password'), '-enough')
+    await user.click(submit)
+    expect(createAccount).toHaveBeenCalledWith('me@example.com', 'short-enough')
+    expect(screen.getByLabelText('Password')).toHaveAttribute('autocomplete', 'new-password')
+  })
+
+  it('explains when Supabase still wants an email confirmation', async () => {
+    vi.mocked(createAccount).mockResolvedValueOnce({ needsEmailConfirmation: true })
+    const user = userEvent.setup()
+    render(<LoginScreen />)
+    await user.click(screen.getByRole('button', { name: /Create an account/ }))
+    await user.type(screen.getByLabelText('Email'), 'me@example.com')
+    await user.type(screen.getByLabelText('Password'), 'long-password')
+    await user.click(screen.getByRole('button', { name: 'Create account' }))
+    expect(await screen.findByText(/waiting for an email confirmation/)).toBeInTheDocument()
+  })
+
+  it('shows the error from a failed login', async () => {
+    vi.mocked(logIn).mockRejectedValueOnce(new Error('Invalid login credentials'))
     const user = userEvent.setup()
     render(<LoginScreen />)
     await user.type(screen.getByLabelText('Email'), 'me@example.com')
-    await user.click(screen.getByRole('button', { name: 'Email me a code' }))
-    expect(await screen.findByRole('alert')).toHaveTextContent('Email rate limit exceeded')
+    await user.type(screen.getByLabelText('Password'), 'wrong')
+    await user.click(screen.getByRole('button', { name: 'Log in' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Invalid login credentials')
   })
 })

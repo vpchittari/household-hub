@@ -1,6 +1,6 @@
 # 0002: Log in with an emailed code (not only a magic link)
 
-**Date:** 2026-12-04 · **Status:** accepted
+**Date:** 2026-12-04 · **Status:** superseded by 0003 the same day
 
 ## Decision
 

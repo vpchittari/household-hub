@@ -35,7 +35,7 @@ Supabase: Postgres + row-level security, Auth, Storage, Edge Functions
 | `src/app/guards.tsx` | Sends you to login, to onboarding, or into the app |
 | `src/app/Layout.tsx` | The frame around in-app screens (the bottom tab bar arrives in week 2) |
 | `src/app/screens/` | Screens that aren't a module: login, onboarding, setup needed |
-| `src/core/auth/` | Who is logged in; email-code login |
+| `src/core/auth/` | Who is logged in; email + password login |
 | `src/core/household/` | My household, members, pets |
 | `src/modules/home/` | Home tab |
 | `src/modules/settings/` | Settings: household name, invite code, members, pets |

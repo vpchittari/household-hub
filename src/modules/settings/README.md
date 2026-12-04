@@ -8,7 +8,7 @@ Household-level setup.
 | Members | List everyone in the household with their colour | `useHouseholdMembers` |
 | Pets | List pets; add a cat by name | `usePets`, `useAddPet` |
 
-Log out calls `signOut()` from `core/auth/emailCode.ts`.
+Log out calls `signOut()` from `core/auth/login.ts`.
 
 **Tables:** `households` (update), `members` (read), `pets` (read and insert).
 

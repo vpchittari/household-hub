@@ -23,50 +23,17 @@ One-time setup for the free accounts the app needs: **Supabase** for the databas
 
 Every later week that changes the database adds a new numbered file in `supabase/migrations/`. Run each new file once, in order, the same way.
 
-## 3. Set up login emails
+## 3. Set up login
 
-The app logs you in with a code sent by email. The code is needed because an app added to the iPhone Home Screen can't receive a login from a link opened in Safari. See `docs/decisions/0002-login-with-email-code.md`.
+The app logs you in with your email and a password; no emails are sent. See `docs/decisions/0003-login-with-password.md`.
 
-Supabase's default emails contain only a link, and it won't let you edit them until you connect your own email sender (SMTP). A Gmail account works and is free.
-
-**3a. Connect Gmail as the sender (about 5 minutes)**
-
-1. Turn on 2-Step Verification for the Gmail account if it isn't already on: [myaccount.google.com](https://myaccount.google.com), then **Security**.
-2. Go to [myaccount.google.com/apppasswords](https://myaccount.google.com/apppasswords), create an app password named `Household Hub`, and copy the 16-character password. Google shows it only once.
-3. In Supabase, go to **Authentication → Emails**, click **Set up SMTP**, and turn on custom SMTP:
-
-   | Field | Value |
-   | --- | --- |
-   | Sender email | your Gmail address |
-   | Sender name | `Household Hub` |
-   | Host | `smtp.gmail.com` |
-   | Port | `465` |
-   | Username | your Gmail address |
-   | Password | the app password, without spaces |
-
-4. Click **Save**. Login emails now come from your Gmail address, and the templates become editable.
-
-**3b. Put the code in the emails**
-
-1. Go to **Authentication → Emails → Templates**, then choose **Magic Link**. Do steps 2–3 for this template, then repeat them for **Confirm signup**: someone logging in for the very first time may get that one instead.
-2. Switch the body to **Source** and replace it with:
-
-   ```html
-   <h2>Your Household Hub code</h2>
-   <p>Type this code in the app:</p>
-   <p style="font-size: 28px; font-weight: bold; letter-spacing: 4px">{{ .Token }}</p>
-   <p>Or, if you're using the app in Safari, <a href="{{ .ConfirmationURL }}">tap here to log in</a>.</p>
-   ```
-
-3. Change the subject to `Your Household Hub code` and click **Save changes**.
-
-**3c. Allowed web addresses**
-
-1. Go to **Authentication → URL Configuration**.
+1. Go to **Authentication → Sign In / Providers**, then open **Email**.
+2. Turn **off** **Confirm email** and click **Save**. Without custom email setup, Supabase can't deliver confirmation emails to everyone, so new accounts would get stuck waiting for one.
+3. Go to **Authentication → URL Configuration**.
    - **Site URL:** leave it for now. You'll set it in step 7 once the app has a web address.
    - **Redirect URLs:** add `http://localhost:5173/**`.
 
-Supabase also limits how many login emails go out per hour (**Authentication → Rate Limits**). The default is plenty for two people.
+**Forgot a password?** There's no reset button in the app yet; it's in the backlog. Until then, the project owner can delete that person under **Authentication → Users**. They then create their account again and rejoin with the invite code. (Their old entry stays in the member list for now.)
 
 ## 4. Copy the two keys
 
@@ -119,9 +86,9 @@ Back in Supabase, go to **Authentication → URL Configuration**:
 
 ## 8. Get both of you in
 
-1. **Person 1:** open the `.pages.dev` address in Safari. Enter your email, type the code from the email, then choose **Start a household**.
+1. **Person 1:** open the `.pages.dev` address in Safari. Tap **First time here? Create an account**, enter your email, and let the iPhone suggest a strong password (it saves it to Keychain). Then choose **Start a household**.
 2. **Person 1:** go to **Settings** and copy the **Invite code**. Send it to person 2.
-3. **Person 2:** open the address, log in the same way, choose **Join with a code**, and paste the code.
+3. **Person 2:** open the address, create an account the same way, choose **Join with a code**, and paste the code.
 4. **Both:** in Safari, tap **Share → Add to Home Screen**. Log in once more inside the Home Screen app, because it keeps its own storage, separate from Safari.
 5. Add your two cats in **Settings → Pets**.
 

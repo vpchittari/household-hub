@@ -4,7 +4,7 @@ import { Card } from '../../ui/Card'
 import { TextField } from '../../ui/TextField'
 import { ErrorText } from '../../ui/ErrorText'
 import { useCreateHousehold, useJoinHousehold } from '../../core/household/hooks'
-import { signOut } from '../../core/auth/emailCode'
+import { signOut } from '../../core/auth/login'
 
 /**
  * Shown once, right after someone's first login.
