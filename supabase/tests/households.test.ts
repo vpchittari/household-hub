@@ -41,11 +41,8 @@ async function applyMigrations(db: PGlite) {
   for (const file of files) {
     await db.exec(readFileSync(join(MIGRATIONS_DIR, file), 'utf8'))
   }
-  // Supabase grants table access to these roles by default; RLS then filters rows.
-  await db.exec(`
-    grant usage on schema public to anon, authenticated;
-    grant all on all tables in schema public to authenticated;
-  `)
+  // No blanket grants here: the migrations must grant table access themselves
+  // (newer Supabase projects don't do it automatically).
 }
 
 /** Run `fn` as a logged-in user, the way a request from the app would. */

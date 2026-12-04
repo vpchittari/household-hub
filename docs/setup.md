@@ -18,8 +18,10 @@ One-time setup for the free accounts the app needs: **Supabase** for the databas
 ## 2. Create the tables
 
 1. In the left sidebar, open **SQL Editor**, then click **New query**.
-2. Open `supabase/migrations/20261204000001_households_members_pets.sql` from this repo, copy all of it, paste it in, and click **Run**.
-3. You should see "Success. No rows returned". Under **Table Editor** you'll now see `households`, `members` and `pets`.
+2. Run each file in `supabase/migrations/` **in order, oldest first**: open the file in this repo, copy all of it, paste it into a new query, and click **Run**. Week 1 has two:
+   - `20261204000001_households_members_pets.sql` (the tables and security rules)
+   - `20261204000002_table_grants.sql` (lets the app reach those tables)
+3. Each should say "Success. No rows returned". Under **Table Editor** you'll now see `households`, `members` and `pets`.
 
 Every later week that changes the database adds a new numbered file in `supabase/migrations/`. Run each new file once, in order, the same way.
 

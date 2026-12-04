@@ -69,6 +69,7 @@ create table public.things (
 create index things_household_id_idx on public.things (household_id);
 
 alter table public.things enable row level security;
+grant select, insert, update, delete on public.things to authenticated;
 
 create policy "members manage things"
   on public.things for all to authenticated
@@ -77,6 +78,8 @@ create policy "members manage things"
 ```
 
 Then add a test in `supabase/tests/` showing that another household can't see or write the rows.
+
+Both layers are needed. `grant` lets logged-in users touch the table at all; newer Supabase projects don't grant this automatically, and without it every request fails with "permission denied". The policy then limits *which rows* they can touch.
 
 ## Adding a table: checklist
 

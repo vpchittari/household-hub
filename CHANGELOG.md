@@ -2,6 +2,12 @@
 
 One entry per weekly release, newest first.
 
+## 0.1.1: Week 1 fixes (2026-12-04)
+
+- Database: new migration `20261204000002_table_grants.sql` grants logged-in users access to the week 1 tables. Newer Supabase projects don't do this automatically.
+- Error messages from the database now show their real text instead of "[object Object]".
+- Hosting moved to Cloudflare Workers static assets (`wrangler.jsonc`).
+
 ## 0.1.0: Week 1 (2026-12-04)
 
 **New**
