@@ -44,6 +44,7 @@ export type Database = {
           auth_user_id: string | null
           display_name: string
           color: string
+          avatar: string | null
           role: 'adult' | 'child'
           created_at: string
           created_by: string | null
@@ -54,6 +55,7 @@ export type Database = {
           auth_user_id?: string | null
           display_name: string
           color?: string
+          avatar?: string | null
           role?: 'adult' | 'child'
           created_at?: string
           created_by?: string | null
@@ -75,6 +77,7 @@ export type Database = {
           household_id: string
           name: string
           species: string
+          avatar: string | null
           birthday: string | null
           vet: string | null
           notes: string | null
@@ -86,6 +89,7 @@ export type Database = {
           household_id: string
           name: string
           species?: string
+          avatar?: string | null
           birthday?: string | null
           vet?: string | null
           notes?: string | null
@@ -109,6 +113,7 @@ export type Database = {
           id?: string
           household_id: string
           title: string
+          icon?: string | null
           area?: TaskArea
           interval_value?: number
           interval_unit?: IntervalUnit
@@ -203,6 +208,7 @@ type TaskRow = {
   id: string
   household_id: string
   title: string
+  icon: string | null
   area: TaskArea
   interval_value: number
   interval_unit: IntervalUnit

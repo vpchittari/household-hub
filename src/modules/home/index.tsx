@@ -2,28 +2,36 @@ import { Suspense } from 'react'
 import { Link } from 'react-router-dom'
 import { enabledModules } from '../../app/modules'
 import { useHousehold } from '../../core/household/HouseholdContext'
-import { useHouseholdMembers } from '../../core/household/hooks'
+import { useHouseholdMembers, usePets } from '../../core/household/hooks'
+import { MemberAvatar, PetAvatar } from '../../ui/Avatars'
 import { Card } from '../../ui/Card'
 import { MemberChip } from '../../ui/MemberChip'
-import { greeting } from './greeting'
+import { greeting, greetingEmoji } from './greeting'
 
 /**
  * The daily landing page: a greeting, then one card per module that offers
- * one (see `HomeCard` in each module's module.ts), then the household.
+ * one (see `HomeCard` in each module's module.ts), then the household and the cats.
  * Coming: weather, overdue banners (week 5), cat banners (week 6).
  */
 export default function HomeScreen() {
   const { member, household } = useHousehold()
   const members = useHouseholdMembers(household.id)
+  const pets = usePets(household.id)
+  const now = new Date()
   const otherAdults = members.data?.filter((m) => m.role === 'adult' && m.id !== member.id) ?? []
 
   return (
     <>
-      <div className="pt-2">
-        <p className="text-sm text-stone-500">{household.name}</p>
-        <h1 className="text-2xl font-bold">
-          {greeting(new Date())}, {member.display_name}
-        </h1>
+      <div className="flex items-center gap-3 pt-2">
+        <MemberAvatar member={member} size="lg" />
+        <div className="min-w-0">
+          <p className="text-sm text-stone-500">
+            {household.name} {greetingEmoji(now)}
+          </p>
+          <h1 className="text-2xl leading-tight font-bold">
+            {greeting(now)}, {member.display_name}
+          </h1>
+        </div>
       </div>
 
       {enabledModules.map(({ id, HomeCard }) =>
@@ -34,10 +42,20 @@ export default function HomeScreen() {
         ) : null,
       )}
 
-      <Card title="Household">
+      <Card title="Household 🏡">
         <div className="flex flex-wrap gap-2">
           {members.data?.map((m) => <MemberChip key={m.id} member={m} />)}
         </div>
+        {pets.data && pets.data.length > 0 && (
+          <ul aria-label="Cats" className="mt-4 flex flex-wrap gap-4">
+            {pets.data.map((p) => (
+              <li key={p.id} className="flex flex-col items-center gap-1 text-sm font-medium">
+                <PetAvatar pet={p} size={52} />
+                {p.name}
+              </li>
+            ))}
+          </ul>
+        )}
         {members.isSuccess && otherAdults.length === 0 && (
           <p className="mt-3 text-sm text-stone-600">
             Just you so far. Share the invite code from{' '}

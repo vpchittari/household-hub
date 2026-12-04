@@ -23,7 +23,7 @@ function TabBar() {
   return (
     <nav
       aria-label="Tabs"
-      className="fixed inset-x-0 bottom-0 z-10 border-t border-stone-200 bg-white/95 backdrop-blur"
+      className="fixed inset-x-0 bottom-0 z-10 rounded-t-3xl border-t border-stone-900/5 bg-white/95 shadow-[0_-4px_16px_-8px_rgb(120_90_50/0.15)] backdrop-blur"
       // Keeps the tabs above the iPhone home bar.
       style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
     >
@@ -34,12 +34,15 @@ function TabBar() {
               to={path}
               end={path === '/'}
               className={({ isActive }) =>
-                `flex min-h-14 flex-col items-center justify-center gap-0.5 text-xs font-medium ${
+                `group flex min-h-14 flex-col items-center justify-center gap-0.5 text-xs font-semibold ${
                   isActive ? 'text-brand-700' : 'text-stone-500'
                 }`
               }
             >
-              <Icon aria-hidden className="size-6" strokeWidth={1.75} />
+              {/* The active tab's icon sits in a soft pill. */}
+              <span className="rounded-full px-4 py-0.5 transition-colors group-aria-[current=page]:bg-brand-100">
+                <Icon aria-hidden className="size-6" strokeWidth={1.75} />
+              </span>
               {label}
             </NavLink>
           </li>

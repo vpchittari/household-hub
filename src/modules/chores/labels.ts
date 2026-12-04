@@ -26,3 +26,18 @@ export function effortLabel(effort: number): string {
 export function needsDoing(status: TaskStatus): boolean {
   return status.kind === 'overdue' || status.kind === 'due' || status.kind === 'never'
 }
+
+/** Pastel background for a chore's icon bubble, matching its status colour. */
+export function statusTint(status: TaskStatus): string {
+  switch (status.kind) {
+    case 'overdue':
+      return 'bg-rose-100'
+    case 'due':
+    case 'never':
+      return 'bg-amber-100'
+    case 'done-today':
+      return 'bg-emerald-100'
+    case 'upcoming':
+      return 'bg-sky-50'
+  }
+}

@@ -42,8 +42,8 @@ Supabase: Postgres + row-level security, Auth, Storage, Edge Functions
 | `src/core/tasks/` | Repeating tasks: due dates, priority, data hooks |
 | `src/modules/home/` | Home tab: greeting plus each module's Home card |
 | `src/modules/chores/` | Chores tab |
-| `src/modules/settings/` | Settings: household name, invite code, members, pets |
-| `src/ui/` | Shared building blocks: Button, TextField, Card, MemberChip, ErrorText |
+| `src/modules/settings/` | Settings: your picture, cats and their coats, household name, invite code, members |
+| `src/ui/` | Shared building blocks: Button, TextField, Card, MemberChip, ErrorText, Toast, Avatars (people and cats), CatFace (drawn cat faces), EmojiPicker |
 | `src/lib/` | Supabase client, env settings, database types |
 | `supabase/migrations/` | Database changes, one numbered SQL file each, never edited after they've run |
 | `supabase/tests/` | Database tests, run in PGlite (Postgres in memory) |
@@ -76,9 +76,9 @@ Each module loads only when it's first opened, so adding tabs doesn't slow down 
 
 ## How a screen gets its data
 
-Using Settings → Pets as the example:
+Using Settings → Cats as the example:
 
-1. `PetsCard` calls `usePets(householdId)` from `core/household/hooks.ts`.
+1. `CatsCard` calls `usePets(householdId)` from `core/household/hooks.ts`.
 2. `usePets` is a TanStack Query hook. It runs `supabase.from('pets').select('*')…` and caches the result under the key `['pets', householdId]`.
 3. Supabase receives the request together with the user's login token. Postgres row-level security only returns pets whose `household_id` is in `my_household_ids()`.
 4. Adding a pet calls `useAddPet`, which inserts the row and then *invalidates* `['pets', householdId]`. TanStack Query refetches and the list updates.

@@ -110,8 +110,39 @@ export function useJoinHousehold() {
 export function useAddPet(householdId: string) {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: async (input: { name: string }) => {
-      const { error } = await supabase.from('pets').insert({ household_id: householdId, name: input.name.trim() })
+    mutationFn: async (input: { name: string; avatar?: string | null }) => {
+      const { error } = await supabase
+        .from('pets')
+        .insert({ household_id: householdId, name: input.name.trim(), avatar: input.avatar ?? null })
+      if (error) throw error
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: householdKeys.pets(householdId) }),
+  })
+}
+
+/** Change a person's picture (or other details). */
+export function useUpdateMember(householdId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (input: { id: string; avatar?: string | null; display_name?: string }) => {
+      const { id, ...fields } = input
+      const { error } = await supabase.from('members').update(fields).eq('id', id)
+      if (error) throw error
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: householdKeys.members(householdId) })
+      queryClient.invalidateQueries({ queryKey: ['membership'] })
+    },
+  })
+}
+
+/** Change a pet's picture or name. */
+export function useUpdatePet(householdId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (input: { id: string; avatar?: string | null; name?: string }) => {
+      const { id, ...fields } = input
+      const { error } = await supabase.from('pets').update(fields).eq('id', id)
       if (error) throw error
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: householdKeys.pets(householdId) }),

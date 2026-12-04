@@ -17,7 +17,7 @@ export const taskKeys = {
 
 export type TaskInput = Pick<
   Database['public']['Tables']['tasks']['Insert'],
-  'title' | 'interval_value' | 'interval_unit' | 'effort' | 'est_minutes' | 'time_of_day' | 'show_banner' | 'notes'
+  'title' | 'icon' | 'interval_value' | 'interval_unit' | 'effort' | 'est_minutes' | 'time_of_day' | 'show_banner' | 'notes'
 >
 
 /** Active tasks in an area, each with when it was last done and by whom. */
@@ -37,14 +37,23 @@ export function useTasks(householdId: string, area: TaskArea = 'chores') {
   })
 }
 
-/** Log "done now" for a task. Returns the new completion's id (for Undo). */
+/**
+ * Log that a task was done: by whom, and when (now unless `doneAt` says
+ * otherwise, e.g. "I did it this morning"). Returns the new completion's id
+ * (for Undo).
+ */
 export function useCompleteTask(householdId: string) {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: async (input: { taskId: string; memberId: string }) => {
+    mutationFn: async (input: { taskId: string; memberId: string; doneAt?: Date }) => {
       const { data, error } = await supabase
         .from('task_completions')
-        .insert({ household_id: householdId, task_id: input.taskId, member_id: input.memberId })
+        .insert({
+          household_id: householdId,
+          task_id: input.taskId,
+          member_id: input.memberId,
+          ...(input.doneAt ? { done_at: input.doneAt.toISOString() } : {}),
+        })
         .select('id')
         .single()
       if (error) throw error
@@ -75,20 +84,6 @@ export function useSaveTask(householdId: string, area: TaskArea = 'chores') {
       const { error } = id
         ? await supabase.from('tasks').update(fields).eq('id', id)
         : await supabase.from('tasks').insert({ ...fields, household_id: householdId, area })
-      if (error) throw error
-    },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: taskKeys.all(householdId) }),
-  })
-}
-
-/** Add several tasks at once (the starter list). */
-export function useAddTasks(householdId: string, area: TaskArea = 'chores') {
-  const queryClient = useQueryClient()
-  return useMutation({
-    mutationFn: async (inputs: TaskInput[]) => {
-      const { error } = await supabase
-        .from('tasks')
-        .insert(inputs.map((t) => ({ ...t, household_id: householdId, area })))
       if (error) throw error
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: taskKeys.all(householdId) }),
