@@ -7,8 +7,7 @@ import { Layout } from './Layout'
 import { LoginScreen } from './screens/LoginScreen'
 import { OnboardingScreen } from './screens/OnboardingScreen'
 import { SetupNeededScreen } from './screens/SetupNeededScreen'
-import HomeScreen from '../modules/home'
-import SettingsScreen from '../modules/settings'
+import { enabledModules } from './modules'
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -17,7 +16,7 @@ const queryClient = new QueryClient({
   },
 })
 
-/** Routes. Each module is one screen under the Layout. */
+/** Routes. Each module (from app/modules.ts) is one tab under the Layout. */
 export function App() {
   if (!env.ok) return <SetupNeededScreen missing={env.missing} />
 
@@ -34,8 +33,14 @@ export function App() {
             </Route>
             <Route element={<RequireHousehold />}>
               <Route element={<Layout />}>
-                <Route index element={<HomeScreen />} />
-                <Route path="/settings" element={<SettingsScreen />} />
+                {/* One route per module. A module owns everything under its path (e.g. /chores/new). */}
+                {enabledModules.map(({ id, path, Screen }) =>
+                  path === '/' ? (
+                    <Route key={id} index element={<Screen />} />
+                  ) : (
+                    <Route key={id} path={`${path}/*`} element={<Screen />} />
+                  ),
+                )}
               </Route>
             </Route>
             <Route path="*" element={<Navigate to="/" replace />} />

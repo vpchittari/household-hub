@@ -103,8 +103,79 @@ export type Database = {
           },
         ]
       }
+      tasks: {
+        Row: TaskRow
+        Insert: {
+          id?: string
+          household_id: string
+          title: string
+          area?: TaskArea
+          interval_value?: number
+          interval_unit?: IntervalUnit
+          effort?: number
+          est_minutes?: number | null
+          time_of_day?: TimeOfDay
+          show_banner?: boolean
+          pet_id?: string | null
+          notes?: string | null
+          active?: boolean
+          created_at?: string
+          created_by?: string | null
+        }
+        Update: Partial<Database['public']['Tables']['tasks']['Insert']>
+        Relationships: []
+      }
+      task_completions: {
+        Row: {
+          id: string
+          household_id: string
+          task_id: string
+          member_id: string
+          done_at: string
+          minutes: number | null
+          note: string | null
+          created_at: string
+          created_by: string | null
+        }
+        Insert: {
+          id?: string
+          household_id: string
+          task_id: string
+          member_id: string
+          done_at?: string
+          minutes?: number | null
+          note?: string | null
+          created_at?: string
+          created_by?: string | null
+        }
+        Update: Partial<Database['public']['Tables']['task_completions']['Insert']>
+        Relationships: []
+      }
+      events: {
+        Row: {
+          id: string
+          household_id: string
+          member_id: string | null
+          type: string
+          subject_type: string
+          subject_id: string | null
+          quantity: number | null
+          occurred_at: string
+          data: Json
+          created_at: string
+          created_by: string | null
+        }
+        Insert: never
+        Update: never
+        Relationships: []
+      }
     }
-    Views: { [_ in never]: never }
+    Views: {
+      task_status: {
+        Row: TaskRow & { last_done_at: string | null; last_done_by: string | null }
+        Relationships: []
+      }
+    }
     Functions: {
       create_household: {
         Args: { p_household_name: string; p_display_name: string }
@@ -124,6 +195,31 @@ export type Database = {
   }
 }
 
+export type TaskArea = 'chores' | 'cats' | 'upkeep' | 'meds'
+export type IntervalUnit = 'hours' | 'days' | 'weeks' | 'months' | 'years'
+export type TimeOfDay = 'any' | 'morning' | 'evening'
+
+type TaskRow = {
+  id: string
+  household_id: string
+  title: string
+  area: TaskArea
+  interval_value: number
+  interval_unit: IntervalUnit
+  effort: number
+  est_minutes: number | null
+  time_of_day: TimeOfDay
+  show_banner: boolean
+  pet_id: string | null
+  notes: string | null
+  active: boolean
+  created_at: string
+  created_by: string | null
+}
+
 export type Household = Database['public']['Tables']['households']['Row']
 export type Member = Database['public']['Tables']['members']['Row']
 export type Pet = Database['public']['Tables']['pets']['Row']
+export type Task = Database['public']['Tables']['tasks']['Row']
+export type TaskWithStatus = Database['public']['Views']['task_status']['Row']
+export type TaskCompletion = Database['public']['Tables']['task_completions']['Row']

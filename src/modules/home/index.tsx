@@ -1,4 +1,6 @@
+import { Suspense } from 'react'
 import { Link } from 'react-router-dom'
+import { enabledModules } from '../../app/modules'
 import { useHousehold } from '../../core/household/HouseholdContext'
 import { useHouseholdMembers } from '../../core/household/hooks'
 import { Card } from '../../ui/Card'
@@ -6,8 +8,9 @@ import { MemberChip } from '../../ui/MemberChip'
 import { greeting } from './greeting'
 
 /**
- * The daily landing page. Week 1: a greeting and who's in the household.
- * Coming next: weather (week 2), overdue chores (week 5), cat banners (week 6).
+ * The daily landing page: a greeting, then one card per module that offers
+ * one (see `HomeCard` in each module's module.ts), then the household.
+ * Coming: weather, overdue banners (week 5), cat banners (week 6).
  */
 export default function HomeScreen() {
   const { member, household } = useHousehold()
@@ -23,6 +26,14 @@ export default function HomeScreen() {
         </h1>
       </div>
 
+      {enabledModules.map(({ id, HomeCard }) =>
+        HomeCard ? (
+          <Suspense key={id} fallback={null}>
+            <HomeCard />
+          </Suspense>
+        ) : null,
+      )}
+
       <Card title="Household">
         <div className="flex flex-wrap gap-2">
           {members.data?.map((m) => <MemberChip key={m.id} member={m} />)}
@@ -36,14 +47,6 @@ export default function HomeScreen() {
             so your partner can join.
           </p>
         )}
-      </Card>
-
-      <Card title="Coming soon">
-        <ul className="list-disc space-y-1 pl-5 text-sm text-stone-600">
-          <li>Today's Philadelphia weather</li>
-          <li>Chores due today and overdue</li>
-          <li>Cat feeding reminders</li>
-        </ul>
       </Card>
     </>
   )

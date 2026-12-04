@@ -18,7 +18,6 @@ body,
 
 body {
   @apply bg-stone-50 text-stone-900 antialiased;
-  /* Keep content clear of the iPhone notch and home bar. */
-  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
-    env(safe-area-inset-left);
+  /* Keep content clear of the iPhone notch. The tab bar handles the home bar itself. */
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
 }

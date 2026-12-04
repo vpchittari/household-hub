@@ -2,6 +2,26 @@
 
 One entry per weekly release, newest first.
 
+## 0.2.0: Home Screen app + chores (2026-12-05)
+
+Week 2's app polish and week 3's chores. Weather moves later.
+
+**New**
+- **Installable app:** proper icon and name ("Household") on the iPhone Home Screen; opens full-screen without Safari's bars; the app's own files are cached, so it opens instantly.
+- **Bottom tab bar:** Home · Chores · Settings, built from a module registry (`src/app/modules.ts`).
+- **Chores tab:**
+  - Every chore with how often, effort (1–10) and minutes.
+  - Status ("Overdue by 3 days", "Due today", "Done today · Sam"), sorted by priority.
+  - One-tap **Done** with **Undo**.
+  - Add, edit and remove chores, and a starter list of 9 common chores.
+- **Home:** a Chores card listing the top 3 to do now.
+
+**Database:** run `supabase/migrations/20261205000001_tasks.sql`. It adds `tasks`, `task_completions`, `events` (written automatically when a chore is done or undone) and the `task_status` view.
+
+**Behind the scenes**
+- 41 tests: scheduling rules (including the plan's bedsheets example = priority 2.0), chores database rules, and households kept apart.
+- Each tab loads only when first opened.
+
 ## 0.1.1: Week 1 fixes (2026-12-04)
 
 - Database: new migration `20261204000002_table_grants.sql` grants logged-in users access to the week 1 tables. Newer Supabase projects don't do this automatically.
