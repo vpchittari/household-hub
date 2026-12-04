@@ -1,0 +1,129 @@
+/**
+ * TypeScript shapes of the database tables, so a typo in a column name is a
+ * compile error instead of a runtime bug.
+ *
+ * Written by hand for week 1. Once your Supabase project exists you can
+ * regenerate it exactly from the live schema (see docs/setup.md):
+ *   npx supabase gen types typescript --project-id <your-project-ref> > src/lib/database.types.ts
+ */
+export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[]
+
+export type Database = {
+  public: {
+    Tables: {
+      households: {
+        Row: {
+          id: string
+          name: string
+          timezone: string
+          city: string
+          latitude: number
+          longitude: number
+          invite_code: string
+          created_at: string
+          created_by: string | null
+        }
+        Insert: {
+          id?: string
+          name: string
+          timezone?: string
+          city?: string
+          latitude?: number
+          longitude?: number
+          invite_code: string
+          created_at?: string
+          created_by?: string | null
+        }
+        Update: Partial<Database['public']['Tables']['households']['Insert']>
+        Relationships: []
+      }
+      members: {
+        Row: {
+          id: string
+          household_id: string
+          auth_user_id: string | null
+          display_name: string
+          color: string
+          role: 'adult' | 'child'
+          created_at: string
+          created_by: string | null
+        }
+        Insert: {
+          id?: string
+          household_id: string
+          auth_user_id?: string | null
+          display_name: string
+          color?: string
+          role?: 'adult' | 'child'
+          created_at?: string
+          created_by?: string | null
+        }
+        Update: Partial<Database['public']['Tables']['members']['Insert']>
+        Relationships: [
+          {
+            foreignKeyName: 'members_household_id_fkey'
+            columns: ['household_id']
+            isOneToOne: false
+            referencedRelation: 'households'
+            referencedColumns: ['id']
+          },
+        ]
+      }
+      pets: {
+        Row: {
+          id: string
+          household_id: string
+          name: string
+          species: string
+          birthday: string | null
+          vet: string | null
+          notes: string | null
+          created_at: string
+          created_by: string | null
+        }
+        Insert: {
+          id?: string
+          household_id: string
+          name: string
+          species?: string
+          birthday?: string | null
+          vet?: string | null
+          notes?: string | null
+          created_at?: string
+          created_by?: string | null
+        }
+        Update: Partial<Database['public']['Tables']['pets']['Insert']>
+        Relationships: [
+          {
+            foreignKeyName: 'pets_household_id_fkey'
+            columns: ['household_id']
+            isOneToOne: false
+            referencedRelation: 'households'
+            referencedColumns: ['id']
+          },
+        ]
+      }
+    }
+    Views: { [_ in never]: never }
+    Functions: {
+      create_household: {
+        Args: { p_household_name: string; p_display_name: string }
+        Returns: string
+      }
+      join_household: {
+        Args: { p_invite_code: string; p_display_name: string }
+        Returns: string
+      }
+      my_household_ids: {
+        Args: Record<PropertyKey, never>
+        Returns: string[]
+      }
+    }
+    Enums: { [_ in never]: never }
+    CompositeTypes: { [_ in never]: never }
+  }
+}
+
+export type Household = Database['public']['Tables']['households']['Row']
+export type Member = Database['public']['Tables']['members']['Row']
+export type Pet = Database['public']['Tables']['pets']['Row']
