@@ -12,6 +12,6 @@ One entry per weekly release, newest first.
 - Database: `households`, `members`, `pets`, with row-level security so each household only sees its own data.
 
 **Behind the scenes**
-- React + Vite + TypeScript + Tailwind; Supabase; Cloudflare Pages config (`public/_redirects`).
+- React + Vite + TypeScript + Tailwind; Supabase; Cloudflare Workers static hosting (`wrangler.jsonc`).
 - 18 tests: login helpers, login screen, and database rules (create, join, wrong code, pets, a child without a login, households kept apart, logged-out visitors blocked).
 - Docs: `docs/setup.md`, `docs/architecture.md`, decisions 0001 to 0003.

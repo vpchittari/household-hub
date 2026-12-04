@@ -10,8 +10,8 @@ export function SetupNeededScreen({ missing }: { missing: string[] }) {
         ))}
       </ul>
       <p className="text-stone-700">
-        Locally, copy <code>.env.example</code> to <code>.env.local</code> and fill them in. On Cloudflare Pages,
-        add them under Settings → Variables and Secrets, then redeploy. See <code>docs/setup.md</code>.
+        Locally, copy <code>.env.example</code> to <code>.env.local</code> and fill them in. On Cloudflare,
+        add them under Settings → Build → Variables and secrets, then redeploy. See <code>docs/setup.md</code>.
       </p>
     </main>
   )

@@ -1,6 +1,6 @@
 # Setup guide
 
-One-time setup for the free accounts the app needs: **Supabase** for the database and logins, and **Cloudflare Pages** for hosting. It takes about 30 minutes. The steps are in order; each one says where to click.
+One-time setup for the free accounts the app needs: **Supabase** for the database and logins, and **Cloudflare** for hosting. It takes about 30 minutes. The steps are in order; each one says where to click.
 
 > Screens in these dashboards get renamed now and then. If a label doesn't match exactly, look for the closest match. The setting itself is always the same.
 
@@ -61,32 +61,33 @@ Other commands:
 | `npm run typecheck` | Checks the TypeScript without building |
 | `npm run build` | Builds the production site into `dist/` |
 
-## 6. Put the app online with Cloudflare Pages
+## 6. Put the app online with Cloudflare
+
+The app is hosted as a Cloudflare **Worker** that serves static files (free). `wrangler.jsonc` in the repo tells Cloudflare what to serve.
 
 1. Sign up at [dash.cloudflare.com](https://dash.cloudflare.com).
-2. Go to **Workers & Pages**, click **Create**, then **Pages**, then **Connect to Git**, and pick this GitHub repo.
-3. Build settings:
-   - **Framework preset:** React (Vite). If that's not offered, choose None.
+2. Go to **Workers & Pages**, click **Create**, then **Import a repository**, and pick this GitHub repo.
+3. Settings:
+   - **Project name:** `household-hub` (it must match `name` in `wrangler.jsonc`)
    - **Build command:** `npm run build`
-   - **Build output directory:** `dist`
-4. Under **Environment variables**, add three:
+   - **Deploy command:** `npx wrangler deploy`
+4. Add **build** variables. In the setup screen these are under **Advanced settings → Build variables**; on an existing Worker they're under **Settings → Build → Variables and secrets**.
    - `VITE_SUPABASE_URL` = the Project URL from step 4
    - `VITE_SUPABASE_PUBLISHABLE_KEY` = the publishable key from step 4
    - `NODE_VERSION` = `22`
-5. Click **Save and Deploy**. After a minute or two you'll get an address like `https://household-hub-xyz.pages.dev`.
 
-From now on, every push to `main` updates the live site. Every other branch gets its own preview address to test on your phones first.
+   They must be *build* variables, not the runtime "Variables and Secrets" under **Settings**. The build step bakes them into the app; runtime variables arrive too late. If you set them in the wrong place, the app shows an "Almost there" screen listing what's missing.
+5. Click **Deploy**. After a minute or two you'll get an address like `https://household-hub.<your-subdomain>.workers.dev`.
+
+From now on, every push to `main` updates the live site. Pushes to other branches build a preview version with its own link (under **Deployments**), so you can test on your phones first.
 
 ## 7. Tell Supabase the app's address
 
-Back in Supabase, go to **Authentication → URL Configuration**:
-
-- **Site URL:** your `https://….pages.dev` address.
-- **Redirect URLs:** add `https://….pages.dev/**` and `https://*.household-hub-xyz.pages.dev/**` (use your project's name), so branch previews work too. Keep `http://localhost:5173/**`.
+Back in Supabase, go to **Authentication → URL Configuration**, set **Site URL** to your `https://….workers.dev` address, and save.
 
 ## 8. Get both of you in
 
-1. **Person 1:** open the `.pages.dev` address in Safari. Tap **First time here? Create an account**, enter your email, and let the iPhone suggest a strong password (it saves it to Keychain). Then choose **Start a household**.
+1. **Person 1:** open the `.workers.dev` address in Safari. Tap **First time here? Create an account**, enter your email, and let the iPhone suggest a strong password (it saves it to Keychain). Then choose **Start a household**.
 2. **Person 1:** go to **Settings** and copy the **Invite code**. Send it to person 2.
 3. **Person 2:** open the address, create an account the same way, choose **Join with a code**, and paste the code.
 4. **Both:** in Safari, tap **Share → Add to Home Screen**. Log in once more inside the Home Screen app, because it keeps its own storage, separate from Safari.

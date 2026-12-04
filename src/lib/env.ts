@@ -1,6 +1,6 @@
 /**
  * Reads the two Supabase settings from the environment (.env.local locally,
- * Cloudflare Pages settings in production). Vite only exposes variables that
+ * Cloudflare build variables in production). Vite only exposes variables that
  * start with VITE_ to the browser.
  *
  * Kept as a pure function so it can be tested without a real environment.

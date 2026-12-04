@@ -1,0 +1,14 @@
+// Cloudflare Workers config: serves the built app (dist/) as static files.
+// Docs: https://developers.cloudflare.com/workers/static-assets/
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "household-hub",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./dist",
+    // Any path that isn't a real file (like /settings) gets index.html,
+    // so the React router can show the right screen. This replaces the
+    // _redirects file that Cloudflare Pages used.
+    "not_found_handling": "single-page-application"
+  }
+}

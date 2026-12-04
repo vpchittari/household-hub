@@ -25,4 +25,4 @@ npm test                     # all tests, including database security rules
 
 ## Stack
 
-React + TypeScript + Vite · Tailwind CSS · React Router · TanStack Query · Supabase (Postgres, Auth) · Cloudflare Pages · Vitest + PGlite. All free.
+React + TypeScript + Vite · Tailwind CSS · React Router · TanStack Query · Supabase (Postgres, Auth) · Cloudflare Workers (static assets) · Vitest + PGlite. All free.

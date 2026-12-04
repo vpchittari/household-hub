@@ -1,4 +1,4 @@
-# 0001: Stack: React + Vite + Supabase + Cloudflare Pages
+# 0001: Stack: React + Vite + Supabase + Cloudflare
 
 **Date:** 2026-12-04 · **Status:** accepted
 
@@ -6,7 +6,7 @@
 
 - **Front end:** React 19 + TypeScript, built with Vite; Tailwind CSS for styling; React Router; TanStack Query for data fetching and caching.
 - **Back end:** Supabase (free tier): Postgres with row-level security, Auth, Storage, and Edge Functions later.
-- **Hosting:** Cloudflare Pages, deployed from GitHub on every push.
+- **Hosting:** Cloudflare Workers serving static files (`wrangler.jsonc`), deployed from GitHub on every push. Cloudflare Pages was the first plan; the account set up a Worker, which does the same job.
 - **Tests:** Vitest. Component tests run in jsdom; database tests run the real SQL in PGlite.
 
 ## Why
