@@ -4,13 +4,16 @@ import { ChevronLeft } from 'lucide-react'
 import { useHousehold } from '../../core/household/HouseholdContext'
 import { useHouseholdMembers } from '../../core/household/hooks'
 import { useArchiveTask, useSaveTask, useTasks, type TaskInput } from '../../core/tasks/hooks'
+import { CHORE_ICON_CHOICES, guessChoreIcon } from '../../core/tasks/icons'
 import { describeStatus, getStatus } from '../../core/tasks/schedule'
 import type { IntervalUnit, TaskWithStatus, TimeOfDay } from '../../lib/database.types'
 import { Button } from '../../ui/Button'
 import { Card } from '../../ui/Card'
+import { EmojiPicker } from '../../ui/EmojiPicker'
 import { ErrorText } from '../../ui/ErrorText'
 import { SelectField } from '../../ui/SelectField'
 import { TextField } from '../../ui/TextField'
+import { ChoreIcon } from './ChoreIcon'
 import { effortLabel } from './labels'
 
 const UNITS: { value: IntervalUnit; label: string }[] = [
@@ -28,6 +31,7 @@ const TIMES: { value: TimeOfDay; label: string }[] = [
 
 const EMPTY: TaskInput = {
   title: '',
+  icon: null,
   interval_value: 1,
   interval_unit: 'weeks',
   effort: 3,
@@ -37,7 +41,7 @@ const EMPTY: TaskInput = {
   notes: null,
 }
 
-/** /chores/new adds a chore; /chores/:taskId edits one. */
+/** /chores/new adds a chore; /chores/:taskId edits one. Both return to Manage chores. */
 export function ChoreFormScreen() {
   const { taskId } = useParams()
   const { household } = useHousehold()
@@ -49,8 +53,8 @@ export function ChoreFormScreen() {
   if (!task) {
     return (
       <Card title="Chore not found">
-        <Link to="/chores" className="font-semibold text-brand-700 underline">
-          Back to chores
+        <Link to="/chores/manage" className="font-semibold text-brand-700 underline">
+          Back to Manage chores
         </Link>
       </Card>
     )
@@ -66,6 +70,7 @@ function ChoreForm({ initial, existing }: { initial: TaskInput; existing?: TaskW
   const members = useHouseholdMembers(household.id)
   const [form, setForm] = useState<TaskInput>({
     title: initial.title,
+    icon: initial.icon,
     interval_value: initial.interval_value,
     interval_unit: initial.interval_unit,
     effort: initial.effort,
@@ -80,7 +85,7 @@ function ChoreForm({ initial, existing }: { initial: TaskInput; existing?: TaskW
     e.preventDefault()
     save.mutate(
       { ...form, title: form.title?.trim() ?? '', notes: form.notes?.trim() || null, id: existing?.id },
-      { onSuccess: () => navigate('/chores') },
+      { onSuccess: () => navigate('/chores/manage') },
     )
   }
 
@@ -89,10 +94,13 @@ function ChoreForm({ initial, existing }: { initial: TaskInput; existing?: TaskW
 
   return (
     <>
-      <Link to="/chores" className="inline-flex items-center pt-2 text-sm font-semibold text-brand-700">
-        <ChevronLeft aria-hidden className="size-4" /> Chores
+      <Link to="/chores/manage" className="inline-flex items-center pt-2 text-sm font-semibold text-brand-700">
+        <ChevronLeft aria-hidden className="size-4" /> Manage chores
       </Link>
-      <h1 className="text-2xl font-bold">{existing ? 'Edit chore' : 'New chore'}</h1>
+      <div className="flex items-center gap-3">
+        <ChoreIcon task={{ icon: form.icon ?? null, title: form.title ?? '' }} size="lg" />
+        <h1 className="text-2xl font-bold">{existing ? 'Edit chore' : 'New chore'}</h1>
+      </div>
 
       {existing && (
         <p className="text-sm text-stone-600">
@@ -111,6 +119,14 @@ function ChoreForm({ initial, existing }: { initial: TaskInput; existing?: TaskW
             placeholder="e.g. Wash bedsheets"
             required
             maxLength={80}
+          />
+
+          {/* Until you pick one, the icon is guessed from the name (core/tasks/icons.ts). */}
+          <EmojiPicker
+            label="Icon"
+            choices={CHORE_ICON_CHOICES}
+            value={form.icon || guessChoreIcon(form.title ?? '')}
+            onChange={(icon) => set('icon', icon)}
           />
 
           <fieldset>
@@ -215,7 +231,7 @@ function ChoreForm({ initial, existing }: { initial: TaskInput; existing?: TaskW
           busy={archive.isPending}
           onClick={() => {
             if (confirm(`Remove "${existing.title}" from the list? Its history is kept.`)) {
-              archive.mutate(existing.id, { onSuccess: () => navigate('/chores') })
+              archive.mutate(existing.id, { onSuccess: () => navigate('/chores/manage') })
             }
           }}
         >

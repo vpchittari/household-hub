@@ -1,26 +1,139 @@
 import { useState, type FormEvent } from 'react'
 import { useHousehold } from '../../core/household/HouseholdContext'
-import { useAddPet, useHouseholdMembers, usePets, useRenameHousehold } from '../../core/household/hooks'
+import {
+  useAddPet,
+  useHouseholdMembers,
+  usePets,
+  useRenameHousehold,
+  useUpdateMember,
+  useUpdatePet,
+} from '../../core/household/hooks'
 import { signOut } from '../../core/auth/login'
+import type { Pet } from '../../lib/database.types'
+import { MEMBER_AVATAR_CHOICES, MemberAvatar, PetAvatar } from '../../ui/Avatars'
 import { Button } from '../../ui/Button'
 import { Card } from '../../ui/Card'
+import { CatFace, PATTERNS, type PatternKey } from '../../ui/CatFace'
+import { EmojiPicker } from '../../ui/EmojiPicker'
 import { ErrorText } from '../../ui/ErrorText'
 import { MemberChip } from '../../ui/MemberChip'
 import { TextField } from '../../ui/TextField'
 
-/** Household name, invite code, members, pets, and log out. */
+const PATTERN_KEYS = Object.keys(PATTERNS) as PatternKey[]
+
+/** Your picture, the household, members, cats, and log out. */
 export default function SettingsScreen() {
   const { household } = useHousehold()
   return (
     <>
-      <h1 className="pt-2 text-2xl font-bold">Settings</h1>
+      <h1 className="pt-2 text-2xl font-bold">Settings ⚙️</h1>
+      <YouCard />
+      <CatsCard householdId={household.id} />
       <HouseholdCard householdId={household.id} name={household.name} inviteCode={household.invite_code} />
       <MembersCard householdId={household.id} />
-      <PetsCard householdId={household.id} />
       <Button variant="secondary" className="w-full" onClick={() => signOut()}>
         Log out
       </Button>
     </>
+  )
+}
+
+function YouCard() {
+  const { member, household } = useHousehold()
+  const update = useUpdateMember(household.id)
+  // Show the new pick straight away, before the save round-trips.
+  const avatar = update.isPending ? update.variables?.avatar : member.avatar
+
+  return (
+    <Card title="You">
+      <div className="mb-4 flex items-center gap-3">
+        <MemberAvatar member={{ ...member, avatar: avatar ?? null }} size="lg" />
+        <div>
+          <p className="text-lg font-semibold">{member.display_name}</p>
+          <p className="text-sm text-stone-500">Pick your picture</p>
+        </div>
+      </div>
+      <EmojiPicker
+        label="Your picture"
+        choices={MEMBER_AVATAR_CHOICES}
+        value={avatar}
+        onChange={(choice) => update.mutate({ id: member.id, avatar: choice })}
+      />
+      <ErrorText error={update.error} />
+    </Card>
+  )
+}
+
+function CatsCard({ householdId }: { householdId: string }) {
+  const pets = usePets(householdId)
+  const addPet = useAddPet(householdId)
+  const [name, setName] = useState('')
+  const [pattern, setPattern] = useState<PatternKey>('tortie')
+
+  return (
+    <Card title="Cats 🐾">
+      {pets.data?.length ? (
+        <ul className="mb-4 space-y-3">
+          {pets.data.map((p) => (
+            <PetRow key={p.id} pet={p} householdId={householdId} />
+          ))}
+        </ul>
+      ) : (
+        <p className="mb-4 text-sm text-stone-500">No cats yet. Add yours below.</p>
+      )}
+
+      <form
+        className="space-y-3 rounded-2xl bg-stone-50 p-3"
+        onSubmit={(e: FormEvent) => {
+          e.preventDefault()
+          addPet.mutate({ name, avatar: pattern }, { onSuccess: () => setName('') })
+        }}
+      >
+        <TextField label="Add a cat" placeholder="Name" value={name} onChange={(e) => setName(e.target.value)} maxLength={40} />
+        <CoatPicker value={pattern} onChange={setPattern} />
+        <Button type="submit" className="w-full" busy={addPet.isPending} disabled={!name.trim()}>
+          Add cat
+        </Button>
+      </form>
+      <ErrorText error={addPet.error ?? pets.error} />
+    </Card>
+  )
+}
+
+function PetRow({ pet, householdId }: { pet: Pet; householdId: string }) {
+  const update = useUpdatePet(householdId)
+  const [editing, setEditing] = useState(false)
+  const avatar = update.isPending ? (update.variables?.avatar ?? pet.avatar) : pet.avatar
+
+  return (
+    <li>
+      <div className="flex items-center gap-3">
+        <PetAvatar pet={{ ...pet, avatar }} size={48} />
+        <span className="flex-1 font-semibold">{pet.name}</span>
+        <Button type="button" variant="ghost" className="text-sm" onClick={() => setEditing((v) => !v)}>
+          {editing ? 'Done' : 'Change look'}
+        </Button>
+      </div>
+      {editing && (
+        <div className="mt-2">
+          <CoatPicker value={avatar} onChange={(p) => update.mutate({ id: pet.id, avatar: p })} />
+          <ErrorText error={update.error} />
+        </div>
+      )}
+    </li>
+  )
+}
+
+function CoatPicker({ value, onChange }: { value: string | null; onChange: (p: PatternKey) => void }) {
+  return (
+    <EmojiPicker
+      label="Coat"
+      choices={PATTERN_KEYS}
+      value={value}
+      onChange={onChange}
+      render={(key) => <CatFace pattern={key} size={30} />}
+      nameOf={(key) => PATTERNS[key].label}
+    />
   )
 }
 
@@ -36,7 +149,7 @@ function HouseholdCard({ householdId, name, inviteCode }: { householdId: string;
   }
 
   return (
-    <Card title="Household">
+    <Card title="Household 🏡">
       <form
         className="flex items-end gap-2"
         onSubmit={(e: FormEvent) => {
@@ -73,41 +186,6 @@ function MembersCard({ householdId }: { householdId: string }) {
         {members.data?.map((m) => <MemberChip key={m.id} member={m} />)}
       </div>
       <ErrorText error={members.error} />
-    </Card>
-  )
-}
-
-function PetsCard({ householdId }: { householdId: string }) {
-  const pets = usePets(householdId)
-  const addPet = useAddPet(householdId)
-  const [name, setName] = useState('')
-
-  return (
-    <Card title="Pets">
-      {pets.data?.length ? (
-        <ul className="mb-3 divide-y divide-stone-100">
-          {pets.data.map((p) => (
-            <li key={p.id} className="py-2">
-              {p.name} <span className="text-sm text-stone-500">({p.species})</span>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="mb-3 text-sm text-stone-500">No pets yet. Add your cats here.</p>
-      )}
-      <form
-        className="flex items-end gap-2"
-        onSubmit={(e: FormEvent) => {
-          e.preventDefault()
-          addPet.mutate({ name }, { onSuccess: () => setName('') })
-        }}
-      >
-        <TextField label="Cat's name" className="flex-1" value={name} onChange={(e) => setName(e.target.value)} maxLength={40} />
-        <Button type="submit" busy={addPet.isPending} disabled={!name.trim()}>
-          Add
-        </Button>
-      </form>
-      <ErrorText error={addPet.error ?? pets.error} />
     </Card>
   )
 }

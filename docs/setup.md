@@ -18,10 +18,11 @@ One-time setup for the free accounts the app needs: **Supabase** for the databas
 ## 2. Create the tables
 
 1. In the left sidebar, open **SQL Editor**, then click **New query**.
-2. Run each file in `supabase/migrations/` **in order, oldest first**: open the file in this repo, copy all of it, paste it into a new query, and click **Run**. So far there are three:
+2. Run each file in `supabase/migrations/` **in order, oldest first**: open the file in this repo, copy all of it, paste it into a new query, and click **Run**. So far there are four:
    - `20261204000001_households_members_pets.sql` (the tables and security rules)
    - `20261204000002_table_grants.sql` (lets the app reach those tables)
    - `20261205000001_tasks.sql` (chores, added in week 3)
+   - `20261206000001_icons_and_avatars.sql` (chore icons, your picture, cat coats)
 3. Each should say "Success. No rows returned". Under **Table Editor** you'll now see `households`, `members` and `pets`.
 
 Every later week that changes the database adds a new numbered file in `supabase/migrations/`. Run each new file once, in order, the same way.
@@ -94,7 +95,7 @@ Back in Supabase, go to **Authentication → URL Configuration**, set **Site URL
 2. **Person 1:** go to **Settings** and copy the **Invite code**. Send it to person 2.
 3. **Person 2:** open the address, create an account the same way, choose **Join with a code**, and paste the code.
 4. **Both:** in Safari, tap **Share → Add to Home Screen**. Log in once more inside the Home Screen app, because it keeps its own storage, separate from Safari.
-5. Add your two cats in **Settings → Pets**.
+5. In **Settings**, pick your picture under **You**, and add your cats under **Cats** with their coat (tortie, calico, …).
 
 **Optional, after both of you have joined:** in Supabase, go to **Authentication → Sign In / Providers** and turn off **Allow new users to sign up**. Strangers who find the address could only ever see their own empty household, but this shuts the door completely.
 

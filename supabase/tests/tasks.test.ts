@@ -135,3 +135,21 @@ describe('tasks and completions', () => {
     ).rejects.toThrow(/foreign key|violates/)
   })
 })
+
+describe('icons and avatars', () => {
+  it('stores a chore icon, a person avatar and a cat pattern, and shows the icon in task_status', async () => {
+    const db = await freshDatabase()
+    const householdId = await asUser(db, ALEX, async () =>
+      (await db.query<{ id: string }>(`select public.create_household('Our home', 'Alex') as id`)).rows[0].id,
+    )
+    const icon = await asUser(db, ALEX, async () => {
+      await db.query(`update public.members set avatar = '🦊' where auth_user_id = auth.uid()`)
+      await db.query(`insert into public.pets (household_id, name, avatar) values ($1, 'Mochi', 'tortie')`, [householdId])
+      await db.query(`insert into public.tasks (household_id, title, icon) values ($1, 'Wash bedsheets', '🛏️')`, [householdId])
+      return (await db.query<{ icon: string }>(`select icon from public.task_status`)).rows[0].icon
+    })
+    expect(icon).toBe('🛏️')
+    const rows = await db.query<{ avatar: string }>(`select avatar from public.members union all select avatar from public.pets`)
+    expect(rows.rows.map((r) => r.avatar).sort()).toEqual(['tortie', '🦊'].sort())
+  })
+})

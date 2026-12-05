@@ -2,6 +2,23 @@
 
 One entry per weekly release, newest first.
 
+## 0.3.0: Log chores, suggested chores, icons and pictures (2026-12-06)
+
+**New**
+- **Log a chore:** type part of a name ("clean pink" → "Clean pink litter box"), tap it, choose who did it and when (just now or earlier), then **Log it**. It only finds existing chores; new ones go under **Manage chores**.
+- **Suggested chores** replace the starter list: chores due or overdue for how often they should be done, most overdue first. The rest are under **Coming up**.
+- **Manage chores** page (A–Z) for adding, editing and removing chores.
+- **Chore icons:** each chore has an emoji, guessed from its name until you pick one. Shown in a bubble coloured by status, and smaller on Home.
+- **Pictures:** pick an emoji picture for yourself (Settings → You). Cats get a drawn face with their coat (tortie, calico, orange, black, gray, white, tuxedo, Siamese).
+- **Home:** your picture, a time-of-day emoji, and the cats in the Household card.
+- **A softer look:** rounded font, warm cream background, rounder cards, a pill on the active tab, a little bounce when you tick a chore.
+
+**Removed:** the starter chores list.
+
+**Database:** run `supabase/migrations/20261206000001_icons_and_avatars.sql`. It adds `tasks.icon`, `members.avatar` and `pets.avatar`, and rebuilds the `task_status` view to include the icon.
+
+**Behind the scenes:** 48 tests, including search ("clean pink"), icon guessing, and saving icons and pictures in the database.
+
 ## 0.2.0: Home Screen app + chores (2026-12-05)
 
 Week 2's app polish and week 3's chores. Weather moves later.
