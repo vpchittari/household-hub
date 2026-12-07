@@ -18,14 +18,16 @@ One-time setup for the free accounts the app needs: **Supabase** for the databas
 ## 2. Create the tables
 
 1. In the left sidebar, open **SQL Editor**, then click **New query**.
-2. Run each file in `supabase/migrations/` **in order, oldest first**: open the file in this repo, copy all of it, paste it into a new query, and click **Run**. So far there are four:
+2. Run each file in `supabase/migrations/` **in order, oldest first**: open the file in this repo, copy all of it, paste it into a new query, and click **Run**. So far there are six:
    - `20261204000001_households_members_pets.sql` (the tables and security rules)
    - `20261204000002_table_grants.sql` (lets the app reach those tables)
    - `20261205000001_tasks.sql` (chores, added in week 3)
    - `20261206000001_icons_and_avatars.sql` (chore icons, your picture, cat coats)
+   - `20261207000001_kitchen.sql` (kitchen inventory)
+   - `20261207000002_food_photos_storage.sql` (a private place for food photos)
 3. Each should say "Success. No rows returned". Under **Table Editor** you'll now see `households`, `members` and `pets`.
 
-Every later week that changes the database adds a new numbered file in `supabase/migrations/`. Run each new file once, in order, the same way.
+Every later week that changes the database adds a new numbered file in `supabase/migrations/`. Run each new file once, in order, the same way. (Files from week 4 on can safely be run twice; older ones stop with an "already exists" error, which means they already ran.)
 
 ## 3. Set up login
 

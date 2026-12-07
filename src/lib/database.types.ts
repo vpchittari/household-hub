@@ -130,6 +130,28 @@ export type Database = {
         Update: Partial<Database['public']['Tables']['tasks']['Insert']>
         Relationships: []
       }
+      food_items: {
+        Row: FoodItemRow
+        Insert: {
+          id?: string
+          household_id: string
+          name: string
+          place?: FoodPlace
+          category?: string
+          icon?: string | null
+          level?: FoodLevel
+          count?: number
+          bought_on?: string
+          keeps_days?: number | null
+          photo_path?: string | null
+          notes?: string | null
+          updated_at?: string
+          created_at?: string
+          created_by?: string | null
+        }
+        Update: Partial<Database['public']['Tables']['food_items']['Insert']>
+        Relationships: []
+      }
       task_completions: {
         Row: {
           id: string
@@ -200,6 +222,28 @@ export type Database = {
   }
 }
 
+export type FoodPlace = 'fridge' | 'freezer' | 'pantry' | 'spices' | 'produce' | 'other'
+export type FoodLevel = 'full' | 'half' | 'low' | 'out'
+
+type FoodItemRow = {
+  id: string
+  household_id: string
+  name: string
+  place: FoodPlace
+  category: string
+  icon: string | null
+  level: FoodLevel
+  count: number
+  /** 'YYYY-MM-DD', the oldest pack's purchase date. */
+  bought_on: string
+  keeps_days: number | null
+  photo_path: string | null
+  notes: string | null
+  updated_at: string
+  created_at: string
+  created_by: string | null
+}
+
 export type TaskArea = 'chores' | 'cats' | 'upkeep' | 'meds'
 export type IntervalUnit = 'hours' | 'days' | 'weeks' | 'months' | 'years'
 export type TimeOfDay = 'any' | 'morning' | 'evening'
@@ -229,3 +273,4 @@ export type Pet = Database['public']['Tables']['pets']['Row']
 export type Task = Database['public']['Tables']['tasks']['Row']
 export type TaskWithStatus = Database['public']['Views']['task_status']['Row']
 export type TaskCompletion = Database['public']['Tables']['task_completions']['Row']
+export type FoodItem = Database['public']['Tables']['food_items']['Row']
