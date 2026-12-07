@@ -40,8 +40,10 @@ Supabase: Postgres + row-level security, Auth, Storage, Edge Functions
 | `src/core/auth/` | Who is logged in; email + password login |
 | `src/core/household/` | My household, members, pets |
 | `src/core/tasks/` | Repeating tasks: due dates, priority, data hooks |
+| `src/core/kitchen/` | Kitchen inventory: foods and shelf lives, freshness, restocking, photos, data hooks |
 | `src/modules/home/` | Home tab: greeting plus each module's Home card |
 | `src/modules/chores/` | Chores tab |
+| `src/modules/kitchen/` | Kitchen tab: places, Just shopped, items with photos |
 | `src/modules/settings/` | Settings: your picture, cats and their coats, household name, invite code, members |
 | `src/ui/` | Shared building blocks: Button, TextField, Card, MemberChip, ErrorText, Toast, Avatars (people and cats), CatFace (drawn cat faces), EmojiPicker |
 | `src/lib/` | Supabase client, env settings, database types |

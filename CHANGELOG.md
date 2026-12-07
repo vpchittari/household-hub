@@ -2,6 +2,19 @@
 
 One entry per weekly release, newest first.
 
+## 0.4.0: Kitchen inventory (2026-12-07)
+
+**New**
+- **Kitchen tab** with six places to tap into: Fridge, Freezer, Pantry, Spice rack, Fruits & veggies, Other. Each has a little drawing, a count, and a warning when something should be used soon.
+- **Just shopped:** type each item and press return ("2 salmon" adds two), pick from suggestions, or paste a whole list. Icons, places and shelf life are filled in from about 200 common groceries; fish and meat get a Fridge / Freezer switch. Buying something you already have restocks it.
+- **Photos** for any item, from the camera or library; retake any time. Shrunk to about 100 KB and private to your household.
+- **Each item:** how much is left (Full, Half, Low, Out), packs (×2), "Finished one", freshness ("Use within 3 days", "Check it"), and editable details.
+- **Use soon** on the Kitchen tab and on Home.
+
+**Database:** run `supabase/migrations/20261207000001_kitchen.sql`, then `20261207000002_food_photos_storage.sql`. Both are safe to run twice.
+
+**Behind the scenes:** 75 tests, including list parsing, restocking, freshness rules, and photo privacy between households.
+
 ## 0.3.0: Log chores, suggested chores, icons and pictures (2026-12-06)
 
 **New**
