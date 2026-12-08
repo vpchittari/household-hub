@@ -2,6 +2,23 @@
 
 One entry per weekly release, newest first.
 
+## 0.5.0: Notes, reminder banners and the shopping list (2026-12-08)
+
+**New**
+- **Quick note** on Home (and **New** on the Notes tab): dump anything in one box. Chips show how it'll be sorted (kind, who sees it, which day it shows up); tap to change. Add a photo if you like.
+- **Sorted for you:** reminders, to-dos, things to buy, gift ideas, money owed, packing and thoughts. Dates in plain words are understood ("this weekend", "next month", "Christmas", "Dec 20"). With Gemini on, each note also gets a short title, an icon and a checklist ("Buy bread", "Tell him to bring a controller").
+- **Who sees it:** things to buy and home to-dos are for everyone; the rest is just you. Gift ideas are always private.
+- **Banners on Home** for what's due, with **✓ Done** and **💤 Snooze** (tomorrow, this weekend, next week). Gift ideas show two weeks early; packing and shopping a day early.
+- **Notes tab:** search everything (done notes too), filter by kind, Coming up or Done, grouped by day. Each note has its checklist, photo, snooze, edit and delete.
+- **Shopping list** (one, shared): shared notes add their items to it; add more by hand; tick things off. A **To buy** banner on Home.
+- **Settings → Notes:** turn Gemini sorting on or off for your phone, with what it means for privacy.
+
+**Database:** run `supabase/migrations/20261208000001_notes_and_shopping.sql` (safe to run twice).
+
+**Gemini (optional):** deploy the `sort-note` edge function and add the `GEMINI_API_KEY` secret. Steps in `docs/setup.md`, section 9. Without it, the app's own rules sort notes.
+
+**Behind the scenes:** 107 tests, including the sorting rules on real examples, private notes and their photos staying private, and the edge function.
+
 ## 0.4.0: Kitchen inventory (2026-12-07)
 
 **New**

@@ -16,6 +16,8 @@ export type AppModule = {
   icon: LucideIcon
   /** The tab's screen. Loaded only when first opened (keeps the app fast to start). */
   Screen: LazyExoticComponent<ComponentType>
+  /** Optional banners shown at the top of Home, right under the greeting (e.g. due reminders). */
+  HomeBanner?: LazyExoticComponent<ComponentType>
   /** Optional card shown on the Home page. */
   HomeCard?: LazyExoticComponent<ComponentType>
   /** false hides the tab and its Home card without deleting any code. */

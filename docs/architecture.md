@@ -33,7 +33,7 @@ Supabase: Postgres + row-level security, Auth, Storage, Edge Functions
 | `src/main.tsx` | Starts React |
 | `src/app/App.tsx` | Routes: login, onboarding, then one route per module |
 | `src/app/modules.ts` | **The module registry**: the list of tabs, in order |
-| `src/app/moduleTypes.ts` | What a module declares: label, path, icon, screen, optional Home card |
+| `src/app/moduleTypes.ts` | What a module declares: label, path, icon, screen, optional Home card and Home banner |
 | `src/app/guards.tsx` | Sends you to login, to onboarding, or into the app |
 | `src/app/Layout.tsx` | The frame around in-app screens, with the bottom tab bar |
 | `src/app/screens/` | Screens that aren't a module: login, onboarding, setup needed |
@@ -41,13 +41,16 @@ Supabase: Postgres + row-level security, Auth, Storage, Edge Functions
 | `src/core/household/` | My household, members, pets |
 | `src/core/tasks/` | Repeating tasks: due dates, priority, data hooks |
 | `src/core/kitchen/` | Kitchen inventory: foods and shelf lives, freshness, restocking, photos, data hooks |
-| `src/modules/home/` | Home tab: greeting plus each module's Home card |
+| `src/core/notes/` | Notes: kinds, dates in plain words, the sorting rules, checking Gemini's answer, data hooks |
+| `src/modules/home/` | Home tab: greeting, each module's Home banners, then its Home card |
+| `src/modules/notes/` | Notes tab, Quick note, reminder banners, shopping list |
 | `src/modules/chores/` | Chores tab |
 | `src/modules/kitchen/` | Kitchen tab: places, Just shopped, items with photos |
-| `src/modules/settings/` | Settings: your picture, cats and their coats, household name, invite code, members |
-| `src/ui/` | Shared building blocks: Button, TextField, Card, MemberChip, ErrorText, Toast, Avatars (people and cats), CatFace (drawn cat faces), EmojiPicker |
-| `src/lib/` | Supabase client, env settings, database types |
+| `src/modules/settings/` | Settings: your picture, cats and their coats, Gemini sorting for notes, household name, invite code, members |
+| `src/ui/` | Shared building blocks: Button, TextField, Card, MemberChip, ErrorText, Toast, Avatars (people and cats), CatFace (drawn cat faces), EmojiPicker, PhotoPicker |
+| `src/lib/` | Supabase client, env settings, database types, word search, photo shrinking and signed links |
 | `supabase/migrations/` | Database changes, one numbered SQL file each, never edited after they've run |
+| `supabase/functions/` | Edge functions (server code). `sort-note` asks Gemini to sort a note; it holds the Gemini key |
 | `supabase/tests/` | Database tests, run in PGlite (Postgres in memory) |
 | `docs/decisions/` | Why things are the way they are |
 
@@ -67,6 +70,7 @@ Supabase: Postgres + row-level security, Auth, Storage, Edge Functions
      icon: Cat,
      Screen: lazy(() => import('./index')),
      HomeCard: lazy(() => import('./HomeCard')), // optional
+     HomeBanner: lazy(() => import('./HomeBanners')), // optional: shown above the cards
      enabled: true,
    }
    export default cats

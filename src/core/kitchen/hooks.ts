@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useSignedPhotoUrls } from '../../lib/photos'
 import { supabase } from '../../lib/supabase'
 import type { FoodItem } from '../../lib/database.types'
 import { deleteFoodPhotos, PHOTO_BUCKET, uploadFoodPhoto } from './photos'
@@ -10,7 +11,6 @@ import { planPutAway, type GroceryDraft } from './putAway'
  */
 export const foodKeys = {
   all: (householdId: string) => ['food', householdId] as const,
-  photoUrls: (paths: string[]) => ['food-photo-urls', ...paths] as const,
 }
 
 export function useFoodItems(householdId: string) {
@@ -113,20 +113,7 @@ export function useDeleteFood(householdId: string) {
   })
 }
 
-/**
- * Temporary links to show private photos, made in one request for a whole
- * screen. Links last an hour; they're refreshed after 50 minutes.
- */
+/** Links to show food photos (see lib/photos.ts). */
 export function usePhotoUrls(paths: (string | null)[]) {
-  const real = [...new Set(paths.filter((p): p is string => !!p))].sort()
-  return useQuery({
-    queryKey: foodKeys.photoUrls(real),
-    enabled: real.length > 0,
-    staleTime: 50 * 60 * 1000,
-    queryFn: async (): Promise<Record<string, string>> => {
-      const { data, error } = await supabase.storage.from(PHOTO_BUCKET).createSignedUrls(real, 60 * 60)
-      if (error) throw error
-      return Object.fromEntries(data.filter((d) => d.signedUrl).map((d) => [d.path, d.signedUrl]))
-    },
-  })
+  return useSignedPhotoUrls(PHOTO_BUCKET, paths)
 }

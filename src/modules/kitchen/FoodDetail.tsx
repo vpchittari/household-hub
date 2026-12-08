@@ -15,7 +15,7 @@ import { ErrorText } from '../../ui/ErrorText'
 import { SelectField } from '../../ui/SelectField'
 import { TextField } from '../../ui/TextField'
 import { FoodPicture, freshnessColor } from './FoodTile'
-import { PhotoPicker } from './PhotoPicker'
+import { PhotoPicker } from '../../ui/PhotoPicker'
 
 /** /kitchen/item/:id: one item's photo, how much is left, packs, and details. */
 export function FoodDetailScreen() {
