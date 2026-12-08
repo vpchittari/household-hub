@@ -9,6 +9,7 @@ import {
   useUpdatePet,
 } from '../../core/household/hooks'
 import { signOut } from '../../core/auth/login'
+import { aiSortingOn, setAiSorting } from '../../core/notes/hooks'
 import type { Pet } from '../../lib/database.types'
 import { MEMBER_AVATAR_CHOICES, MemberAvatar, PetAvatar } from '../../ui/Avatars'
 import { Button } from '../../ui/Button'
@@ -29,6 +30,7 @@ export default function SettingsScreen() {
       <h1 className="pt-2 text-2xl font-bold">Settings ⚙️</h1>
       <YouCard />
       <CatsCard householdId={household.id} />
+      <NotesCard />
       <HouseholdCard householdId={household.id} name={household.name} inviteCode={household.invite_code} />
       <MembersCard householdId={household.id} />
       <Button variant="secondary" className="w-full" onClick={() => signOut()}>
@@ -134,6 +136,34 @@ function CoatPicker({ value, onChange }: { value: string | null; onChange: (p: P
       render={(key) => <CatFace pattern={key} size={30} />}
       nameOf={(key) => PATTERNS[key].label}
     />
+  )
+}
+
+/** The per-phone switch for sorting notes with Gemini. */
+function NotesCard() {
+  const [on, setOn] = useState(aiSortingOn)
+  return (
+    <Card title="Notes 🧠">
+      <label className="flex items-start gap-3">
+        <input
+          type="checkbox"
+          checked={on}
+          onChange={(e) => {
+            setAiSorting(e.target.checked)
+            setOn(e.target.checked)
+          }}
+          className="mt-1 size-5 shrink-0 accent-brand-700"
+        />
+        <span>
+          <span className="block font-medium">Sort my notes with Gemini ✨</span>
+          <span className="block text-sm text-stone-500">
+            Smarter sorting of messy notes. The note's text is sent to Google. On Gemini's free tier, Google may use it to
+            improve its products and people there may read it, so switch this off if you'd rather keep notes on your phone
+            and in your database only. Off, your phone sorts notes itself. This setting is just for this phone.
+          </span>
+        </span>
+      </label>
+    </Card>
   )
 }
 

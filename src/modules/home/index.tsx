@@ -9,9 +9,10 @@ import { MemberChip } from '../../ui/MemberChip'
 import { greeting, greetingEmoji } from './greeting'
 
 /**
- * The daily landing page: a greeting, then one card per module that offers
- * one (see `HomeCard` in each module's module.ts), then the household and the cats.
- * Coming: weather, overdue banners (week 5), cat banners (week 6).
+ * The daily landing page: a greeting, then each module's banners (see
+ * `HomeBanner` in module.ts; Notes puts the quick-note button and due
+ * reminders there), then one card per module that offers one (`HomeCard`),
+ * then the household and the cats.
  */
 export default function HomeScreen() {
   const { member, household } = useHousehold()
@@ -33,6 +34,14 @@ export default function HomeScreen() {
           </h1>
         </div>
       </div>
+
+      {enabledModules.map(({ id, HomeBanner }) =>
+        HomeBanner ? (
+          <Suspense key={id} fallback={null}>
+            <HomeBanner />
+          </Suspense>
+        ) : null,
+      )}
 
       {enabledModules.map(({ id, HomeCard }) =>
         HomeCard ? (

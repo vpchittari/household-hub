@@ -152,6 +152,18 @@ export type Database = {
         Update: Partial<Database['public']['Tables']['food_items']['Insert']>
         Relationships: []
       }
+      notes: {
+        Row: NoteRow
+        Insert: Partial<NoteRow> & { household_id: string; text: string }
+        Update: Partial<NoteRow>
+        Relationships: []
+      }
+      shopping_items: {
+        Row: ShoppingItemRow
+        Insert: Partial<ShoppingItemRow> & { household_id: string; name: string }
+        Update: Partial<ShoppingItemRow>
+        Relationships: []
+      }
       task_completions: {
         Row: {
           id: string
@@ -222,6 +234,46 @@ export type Database = {
   }
 }
 
+export type NoteKind = 'buy' | 'todo' | 'reminder' | 'gift' | 'money' | 'packing' | 'thought'
+export type NoteVisibility = 'me' | 'everyone'
+export type NoteSortedBy = 'pending' | 'rules' | 'ai' | 'you'
+export type ChecklistItem = { text: string; done: boolean }
+
+type NoteRow = {
+  id: string
+  household_id: string
+  author_id: string
+  text: string
+  title: string | null
+  icon: string | null
+  kind: NoteKind
+  visibility: NoteVisibility
+  /** 'YYYY-MM-DD': show a banner on Home from this day. */
+  remind_on: string | null
+  /** 'YYYY-MM-DD': when the thing happens. */
+  event_on: string | null
+  amount: number | null
+  person: string | null
+  checklist: ChecklistItem[]
+  photo_path: string | null
+  sorted_by: NoteSortedBy
+  done_at: string | null
+  done_by: string | null
+  updated_at: string
+  created_at: string
+}
+
+type ShoppingItemRow = {
+  id: string
+  household_id: string
+  name: string
+  note_id: string | null
+  bought_at: string | null
+  bought_by: string | null
+  created_at: string
+  created_by: string | null
+}
+
 export type FoodPlace = 'fridge' | 'freezer' | 'pantry' | 'spices' | 'produce' | 'other'
 export type FoodLevel = 'full' | 'half' | 'low' | 'out'
 
@@ -274,3 +326,5 @@ export type Task = Database['public']['Tables']['tasks']['Row']
 export type TaskWithStatus = Database['public']['Views']['task_status']['Row']
 export type TaskCompletion = Database['public']['Tables']['task_completions']['Row']
 export type FoodItem = Database['public']['Tables']['food_items']['Row']
+export type Note = Database['public']['Tables']['notes']['Row']
+export type ShoppingItem = Database['public']['Tables']['shopping_items']['Row']

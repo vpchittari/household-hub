@@ -15,7 +15,7 @@ import { Button } from '../../ui/Button'
 import { Card } from '../../ui/Card'
 import { ErrorText } from '../../ui/ErrorText'
 import { foodIcon } from './FoodTile'
-import { PhotoPicker } from './PhotoPicker'
+import { PhotoPicker } from '../../ui/PhotoPicker'
 
 /** A line on this screen: a GroceryDraft plus the catalog's shelf life, so changing place can recalculate it. */
 type Draft = GroceryDraft & { catalogKeeps?: number }

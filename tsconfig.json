@@ -14,5 +14,5 @@
     "noEmit": true,
     "types": ["vite/client", "vite-plugin-pwa/client", "node", "@testing-library/jest-dom"]
   },
-  "include": ["src", "supabase/tests", "vite.config.ts", "pwa-assets.config.ts"]
+  "include": ["src", "supabase/tests", "supabase/functions", "vite.config.ts", "pwa-assets.config.ts"]
 }

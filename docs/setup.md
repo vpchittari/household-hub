@@ -18,13 +18,14 @@ One-time setup for the free accounts the app needs: **Supabase** for the databas
 ## 2. Create the tables
 
 1. In the left sidebar, open **SQL Editor**, then click **New query**.
-2. Run each file in `supabase/migrations/` **in order, oldest first**: open the file in this repo, copy all of it, paste it into a new query, and click **Run**. So far there are six:
+2. Run each file in `supabase/migrations/` **in order, oldest first**: open the file in this repo, copy all of it, paste it into a new query, and click **Run**. So far there are seven:
    - `20261204000001_households_members_pets.sql` (the tables and security rules)
    - `20261204000002_table_grants.sql` (lets the app reach those tables)
    - `20261205000001_tasks.sql` (chores, added in week 3)
    - `20261206000001_icons_and_avatars.sql` (chore icons, your picture, cat coats)
    - `20261207000001_kitchen.sql` (kitchen inventory)
    - `20261207000002_food_photos_storage.sql` (a private place for food photos)
+   - `20261208000001_notes_and_shopping.sql` (notes, the shopping list, and a private place for note photos)
 3. Each should say "Success. No rows returned". Under **Table Editor** you'll now see `households`, `members` and `pets`.
 
 Every later week that changes the database adds a new numbered file in `supabase/migrations/`. Run each new file once, in order, the same way. (Files from week 4 on can safely be run twice; older ones stop with an "already exists" error, which means they already ran.)
@@ -101,7 +102,23 @@ Back in Supabase, go to **Authentication → URL Configuration**, set **Site URL
 
 **Optional, after both of you have joined:** in Supabase, go to **Authentication → Sign In / Providers** and turn off **Allow new users to sign up**. Strangers who find the address could only ever see their own empty household, but this shuts the door completely.
 
-## 9. Keep the database types up to date (when tables change)
+## 9. Let Gemini sort your notes (optional)
+
+Notes work without this: the app sorts them with its own simple rules. Gemini does a tidier job (titles, checklists, dates).
+
+**About privacy:** on Gemini's free tier, Google may use what you send to improve its products, and people at Google may read it. Only a note's text is sent (no photos or names). Either of you can turn this off on your own phone under **Settings → Notes**.
+
+1. **Get a key:** go to https://aistudio.google.com, sign in with a Google account, click **Get API key**, then **Create API key**. Copy it. It's free; no card needed.
+2. **Add the sorting function:** in Supabase, open **Edge Functions** in the left sidebar, then **Deploy a new function → Via Editor**. Name it exactly `sort-note`. Delete the sample code, paste in all of `supabase/functions/sort-note/index.ts` from this repo, and click **Deploy**.
+3. **Function settings:** on the function's **Details** page, turn **Verify JWT with legacy secret** off and save. The function checks that you're logged in itself, and this setting can wrongly refuse logins on newer projects.
+4. **Add the key as a secret:** **Edge Functions → Secrets** (or **Project Settings → Edge Functions**). Add `GEMINI_API_KEY` with the key from step 1. The key stays on Supabase's servers; it's never in the app.
+5. Optional: add `GEMINI_MODEL` to use a different Gemini model. The default is `gemini-flash-lite-latest`, which has the most generous free allowance. If Google retires a model name, set this to a current one from https://ai.google.dev/gemini-api/docs/models.
+
+To check it works: write a quick note. Its card says "✨ sorting…" for a moment, and the note's page then says "sorted by Gemini ✨". If it doesn't, look under **Edge Functions → sort-note → Logs**.
+
+When `index.ts` changes in a later week, paste the new version into the function's **Code** tab and deploy again.
+
+## 10. Keep the database types up to date (when tables change)
 
 `src/lib/database.types.ts` tells TypeScript what the tables look like. It was written by hand for week 1. To regenerate it from the live database:
 
@@ -116,3 +133,5 @@ npx supabase gen types typescript --project-id <your-project-ref> > src/lib/data
 
 - A Supabase project **pauses after 7 days without activity**. Using the app keeps it awake. If it pauses, click **Restore** in the dashboard; no data is lost.
 - Limits that matter: 500 MB database and 1 GB file storage. Week 1 uses a few kilobytes.
+- Edge functions: 500,000 calls a month free; one quick note is one call.
+- Gemini's free tier allows a limited number of requests a minute and a day (Google changes the numbers). When it's busy, notes keep the app's own sorting.

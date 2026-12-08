@@ -1,5 +1,5 @@
 import { useRef, useState, type ReactNode } from 'react'
-import { shrinkPhoto } from '../../core/kitchen/photos'
+import { shrinkPhoto } from '../lib/photos'
 
 /**
  * A button that opens the iPhone's "Take Photo / Photo Library" menu, then

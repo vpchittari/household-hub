@@ -1,0 +1,153 @@
+import { useCallback, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { Check } from 'lucide-react'
+import { useHousehold } from '../../core/household/HouseholdContext'
+import { useHouseholdMembers } from '../../core/household/hooks'
+import { ymd } from '../../core/notes/dates'
+import { useFinishPendingSorts, useNotes, useShopping, useUpdateNote } from '../../core/notes/hooks'
+import { kindOf } from '../../core/notes/kinds'
+import type { Note } from '../../lib/database.types'
+import { Toast } from '../../ui/Toast'
+import { describeDay, snoozeOptions } from './labels'
+import { QuickNoteSheet } from './QuickNoteSheet'
+
+const MAX_BANNERS = 3
+
+/**
+ * Top of Home: the big "Quick note" button, then a banner for each note
+ * whose reminder date has come (yours and shared ones), then what's on the
+ * shopping list.
+ */
+export default function NotesHomeBanners() {
+  const { household, member } = useHousehold()
+  const notes = useNotes(household.id)
+  const shopping = useShopping(household.id)
+  const members = useHouseholdMembers(household.id)
+  useFinishPendingSorts(household.id, member.auth_user_id)
+  const [writing, setWriting] = useState(false)
+  const [message, setMessage] = useState<string | null>(null)
+  const closeToast = useCallback(() => setMessage(null), [])
+
+  const today = ymd(new Date())
+  const due = (notes.data ?? [])
+    .filter((n) => !n.done_at && n.remind_on && n.remind_on <= today)
+    .sort((a, b) => (a.remind_on ?? '').localeCompare(b.remind_on ?? ''))
+  const toBuy = (shopping.data ?? []).filter((i) => !i.bought_at)
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setWriting(true)}
+        className="flex w-full items-center gap-3 rounded-3xl bg-white p-4 text-left shadow-soft ring-1 ring-stone-900/5 transition-transform active:scale-[0.98]"
+      >
+        <span aria-hidden className="flex size-11 items-center justify-center rounded-2xl bg-violet-100 text-2xl">
+          ✏️
+        </span>
+        <span>
+          <span className="block font-bold">Quick note</span>
+          <span className="block text-sm text-stone-500">Brain dump anything. I'll sort it.</span>
+        </span>
+      </button>
+
+      {due.length > 0 && (
+        <section aria-label="Reminders" className="space-y-2">
+          {due.slice(0, MAX_BANNERS).map((n) => (
+            <Banner key={n.id} note={n} fromName={members.data?.find((m) => m.auth_user_id === n.author_id && m.id !== member.id)?.display_name} />
+          ))}
+          {due.length > MAX_BANNERS && (
+            <Link to="/notes?show=upcoming" className="block px-1 text-sm font-semibold text-brand-700 underline">
+              +{due.length - MAX_BANNERS} more reminders
+            </Link>
+          )}
+        </section>
+      )}
+
+      {toBuy.length > 0 && (
+        <Link
+          to="/notes?show=buy"
+          className="flex items-center gap-3 rounded-3xl bg-emerald-50 px-4 py-3 ring-1 ring-emerald-200 transition-transform active:scale-[0.98]"
+        >
+          <span aria-hidden className="text-2xl">
+            🛒
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm font-bold text-emerald-900">To buy · {toBuy.length}</span>
+            <span className="block truncate text-sm text-emerald-800">{toBuy.map((i) => i.name).join(', ')}</span>
+          </span>
+        </Link>
+      )}
+
+      {writing && (
+        <QuickNoteSheet
+          onClose={() => setWriting(false)}
+          onSaved={(m) => {
+            setWriting(false)
+            setMessage(m)
+          }}
+        />
+      )}
+      {message && <Toast message={message} onClose={closeToast} duration={3000} />}
+    </>
+  )
+}
+
+/** One due reminder: tick it off, or snooze it. */
+function Banner({ note, fromName }: { note: Note; fromName?: string }) {
+  const { household, member } = useHousehold()
+  const update = useUpdateNote(household.id)
+  const [snoozing, setSnoozing] = useState(false)
+  const overdue = note.remind_on && note.remind_on < ymd(new Date())
+
+  return (
+    <div role="status" className="rounded-3xl bg-amber-50 p-3 ring-1 ring-amber-200">
+      <div className="flex items-center gap-3">
+        <Link to={`/notes/${note.id}`} className="flex min-w-0 flex-1 items-center gap-3">
+          <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-white text-2xl">
+            {note.icon || kindOf(note.kind).icon}
+          </span>
+          <span className="min-w-0">
+            <span className="block font-semibold text-amber-950">{note.title || note.text}</span>
+            <span className="block text-xs text-amber-800">
+              {note.visibility === 'everyone' ? '👥 For everyone' : '🔒 Just you'}
+              {fromName ? ` · from ${fromName}` : ''}
+              {overdue && note.remind_on ? ` · since ${describeDay(note.remind_on).toLowerCase()}` : ''}
+              {note.event_on ? ` · 📅 ${describeDay(note.event_on)}` : ''}
+            </span>
+          </span>
+        </Link>
+        <button
+          type="button"
+          aria-label="Snooze"
+          aria-expanded={snoozing}
+          onClick={() => setSnoozing((s) => !s)}
+          className="flex size-10 shrink-0 items-center justify-center rounded-full bg-white text-lg"
+        >
+          💤
+        </button>
+        <button
+          type="button"
+          aria-label={`Done: ${note.title || note.text}`}
+          onClick={() => update.mutate({ id: note.id, patch: { done_at: new Date().toISOString(), done_by: member.id } })}
+          className="flex size-10 shrink-0 items-center justify-center rounded-full bg-amber-500 text-white active:scale-90"
+        >
+          <Check aria-hidden className="size-5" strokeWidth={3} />
+        </button>
+      </div>
+      {snoozing && (
+        <div className="mt-2 flex flex-wrap gap-2 pl-13">
+          {snoozeOptions().map((o) => (
+            <button
+              key={o.label}
+              type="button"
+              onClick={() => update.mutate({ id: note.id, patch: { remind_on: o.date } })}
+              className="min-h-9 rounded-full bg-white px-3 text-sm font-semibold text-amber-900 ring-1 ring-amber-200"
+            >
+              {o.label}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}

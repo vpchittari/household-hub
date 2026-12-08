@@ -47,6 +47,6 @@ export default defineConfig({
     // Database tests (supabase/tests) override this to "node" at the top of the file.
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
-    include: ['src/**/*.test.{ts,tsx}', 'supabase/tests/**/*.test.ts'],
+    include: ['src/**/*.test.{ts,tsx}', 'supabase/tests/**/*.test.ts', 'supabase/functions/**/*.test.ts'],
   },
 })
