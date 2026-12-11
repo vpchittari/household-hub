@@ -21,8 +21,8 @@ import { SupplyRow } from './SupplyRow'
 
 /**
  * The Cats tab, top to bottom: medicine, daily scooping (who did it which
- * day), litter box deep cleans, other care (fountain, plates, feeder, nails,
- * teeth), and supplies. Calm by default: only ⏳ Soon and ⚠️ Due stand out.
+ * day), litter box deep cleans, water, plates & feeder, grooming (each cat's
+ * nails and teeth), and supplies. Calm by default: only ⏳ Soon and ⚠️ Due stand out.
  * The cleaning and grooming here are chores too, so they're on the Chores
  * tab as well.
  */
@@ -43,7 +43,10 @@ export function CatsScreen() {
   const catTasks = tasks.filter((t) => t.area === 'cats').sort(byCareOrder)
   const scoops = catTasks.filter((t) => t.care === 'scoop')
   const litter = catTasks.filter((t) => CARE[t.care ?? 'other'].section === 'litter')
-  const other = catTasks.filter((t) => CARE[t.care ?? 'other'].section === 'care')
+  const inSection = (s: string) => catTasks.filter((t) => CARE[t.care ?? 'other'].section === s)
+  const feeding = inSection('feeding')
+  const grooming = inSection('grooming')
+  const other = inSection('other')
   const medicines = groupMedicines(tasks.filter((t) => t.area === 'meds'), pets.data ?? [])
   const logIds = [...medicines.flatMap((m) => m.doses.map((d) => d.id)), ...scoops.map((s) => s.id)]
   const logs = useRecentLogs(household.id, logIds)
@@ -83,7 +86,9 @@ export function CatsScreen() {
       ))}
 
       <CareList title="🧽 Litter boxes" subtitle={litterEvery ? `Deep clean ${litterEvery.toLowerCase()}` : undefined} tasks={litter} now={now} onTap={setLogging} />
-      <CareList title="✨ Cleaning & grooming" tasks={other} now={now} onTap={setLogging} />
+      <CareList title="💧 Water, plates & feeder" tasks={feeding} now={now} onTap={setLogging} />
+      <CareList title="✂️ Grooming" subtitle={sharedInterval(grooming) ?? undefined} tasks={grooming} pets={pets.data ?? []} now={now} onTap={setLogging} />
+      <CareList title="🐾 Other" tasks={other} now={now} onTap={setLogging} />
 
       {(supplies.data ?? []).length > 0 && (
         <Section title="🛍️ Supplies" subtitle="Goes on the shopping list when you're on the last one">

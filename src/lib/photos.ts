@@ -4,19 +4,23 @@ import { supabase } from './supabase'
 /**
  * Shrink a phone photo (often 3–5 MB) to a JPEG of at most 900 px on its
  * longest side, about 100 KB. Drawing through an <img> keeps the photo the
- * right way up.
+ * right way up. With `square`, the middle of the photo is cut out square
+ * (for people's and cats' pictures).
  */
-export async function shrinkPhoto(file: Blob, maxSide = 900, quality = 0.78): Promise<Blob> {
+export async function shrinkPhoto(file: Blob, maxSide = 900, quality = 0.78, square = false): Promise<Blob> {
   const url = URL.createObjectURL(file)
   try {
     const img = new Image()
     img.src = url
     await img.decode()
-    const scale = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight))
+    const side = Math.min(img.naturalWidth, img.naturalHeight)
+    const sw = square ? side : img.naturalWidth
+    const sh = square ? side : img.naturalHeight
+    const scale = Math.min(1, maxSide / Math.max(sw, sh))
     const canvas = document.createElement('canvas')
-    canvas.width = Math.round(img.naturalWidth * scale)
-    canvas.height = Math.round(img.naturalHeight * scale)
-    canvas.getContext('2d')!.drawImage(img, 0, 0, canvas.width, canvas.height)
+    canvas.width = Math.round(sw * scale)
+    canvas.height = Math.round(sh * scale)
+    canvas.getContext('2d')!.drawImage(img, (img.naturalWidth - sw) / 2, (img.naturalHeight - sh) / 2, sw, sh, 0, 0, canvas.width, canvas.height)
     return await new Promise<Blob>((resolve, reject) =>
       canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("Couldn't read that photo."))), 'image/jpeg', quality),
     )

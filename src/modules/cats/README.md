@@ -4,7 +4,7 @@ The Cats tab: everything the cats need, quick to read, with the household's own 
 
 | Screen | Path | File |
 | --- | --- | --- |
-| Dashboard: medicine, scooping, litter boxes, cleaning & grooming, supplies | `/cats` | `CatsScreen.tsx` |
+| Dashboard: medicine, scooping, litter boxes, water/plates/feeder, grooming, supplies | `/cats` | `CatsScreen.tsx` |
 | Set up cat care (filled in with this household's routine) | `/cats/setup` (`?only=medicine` adds just a medicine) | `CareSetup.tsx` |
 | Manage: everything tracked, grooming cat by cat, to edit, add or stop | `/cats/manage` | `ManageCare.tsx` |
 | Edit a care task or a dose | `/cats/task/:taskId` (`new` to add) | `ManageCare.tsx` |
@@ -23,7 +23,7 @@ Shared pieces: `MedicineCard.tsx` (doses, the week's history, reorder), `ScoopCa
 
 **Scooping:** one daily task for all the boxes. Today shows who scooped and when (tap for "Scooped again" or Undo); below, the last 7 days with each person's picture (×2 when scooped twice). Tap an empty day to log it late.
 
-**Litter boxes / Cleaning & grooming:** one row each. Tap, pick who and when (default: you, just now), Done. Undo appears for a few seconds.
+**Litter boxes / Water, plates & feeder / Grooming:** one row each (grooming rows show the cat's picture on the corner). Tap, pick who and when (default: you, just now), Done. Undo appears for a few seconds.
 
 **Grooming, cat by cat** (Manage): Nails and Teeth chips for each cat. Off hides the task (history kept); on brings it back.
 

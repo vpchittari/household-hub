@@ -8,16 +8,18 @@ One entry per weekly release, newest first.
 - **Cats tab** 🐾 with your own pictures and a calm list: only ⏳ **Soon** and ⚠️ **Due** stand out; everything else is a quiet "in 5 days".
 - **Daily scooping:** one task for all the boxes, shown like the medicine: who scooped, which day, for the last week. Tap an empty day to log it late.
 - **Litter boxes:** deep cleans every 3–4 weeks for the gray, pink and automatic boxes.
-- **Water fountain** every 2 weeks, **cat plates** weekly, **automatic feeder** refill weekly, **nails** and **teeth** every 2 weeks for each cat.
+- **Water, plates & feeder:** fountain every 2 weeks, plates weekly, automatic feeder refill weekly.
+- **Grooming** (its own section): **nails** and **teeth** every 2 weeks for each cat, with the cat's picture on each row.
 - **These are chores too:** they show on the Chores tab (and the Home chores card) as well, with their pictures.
 - **Medicine:** today's morning and evening doses with the time and who gave them, so nobody doubles up; the last 7 days at a glance. **Time to order more** only appears 14 days after the last order.
 - **Supplies:** litter boxes, dry food bags, wet food cases. **Opened a new one** counts down; the last one turns orange and goes on the shopping list. **Bought more** adds them back and ticks it off the list.
 - **Home:** a banner for each dose that's due (one tap: ✓ Given), and a "Cats need" banner for a reorder or the last bag of food.
+- **Photos for you and your cats:** Settings → You → **Add photo**, and Cats → **Change picture** → **Add photo** (camera or photo library, like the kitchen). **Retake** or **Remove photo** any time. They show everywhere your picture does: dose and scooping history, the Cats tab, grooming rows, members.
 - **Set up** is filled in with your routine (daily scooping, 3 litter boxes, 4 boxes of litter, 4 bags of dry food, 6 cases of wet food, medicine twice a day). Cat chores from the Chores tab can show on the Cats tab too (an existing scooping chore is used instead of a new one). Everything can be changed under **Manage**, including **grooming cat by cat** (e.g. no tooth brushing for a cat without teeth).
 
-**Database:** run `supabase/migrations/20261212000001_cat_care.sql` (safe to run twice).
+**Database:** run `supabase/migrations/20261212000001_cat_care.sql`, then `supabase/migrations/20261213000001_profile_photos.sql` (both safe to run twice).
 
-**Behind the scenes:** 142 tests, including the 3–4 week window, dose and scooping history, when to show the reorder, which picture each task gets, supplies, and the set-up plan.
+**Behind the scenes:** 145 tests, including private photo storage per household, including the 3–4 week window, dose and scooping history, when to show the reorder, which picture each task gets, supplies, and the set-up plan.
 
 ## 0.6.0: Packages, returns, links, bugs & ideas (2026-12-11)
 

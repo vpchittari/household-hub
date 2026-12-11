@@ -3,18 +3,21 @@ import { shrinkPhoto } from '../lib/photos'
 
 /**
  * A button that opens the iPhone's "Take Photo / Photo Library" menu, then
- * hands back the photo already shrunk to about 100 KB.
+ * hands back the photo already shrunk to about 100 KB. `square` crops it
+ * square and smaller (for people's and cats' pictures).
  */
 export function PhotoPicker({
   onPick,
   children,
   className = '',
   label,
+  square = false,
 }: {
   onPick: (photo: Blob) => void
   children: ReactNode
   className?: string
   label: string
+  square?: boolean
 }) {
   const input = useRef<HTMLInputElement>(null)
   const [working, setWorking] = useState(false)
@@ -37,7 +40,7 @@ export function PhotoPicker({
           setWorking(true)
           setProblem(null)
           try {
-            onPick(await shrinkPhoto(file))
+            onPick(square ? await shrinkPhoto(file, 360, 0.8, true) : await shrinkPhoto(file))
           } catch {
             setProblem("Couldn't read that photo. Try another one.")
           } finally {

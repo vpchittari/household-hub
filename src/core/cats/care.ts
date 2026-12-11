@@ -44,7 +44,7 @@ export function flagOf(level: CareLevel): keyof typeof FLAGS | null {
   return null
 }
 
-export type CareSection = 'scoop' | 'litter' | 'care' | 'meds'
+export type CareSection = 'scoop' | 'litter' | 'feeding' | 'grooming' | 'other' | 'meds'
 
 /**
  * The kinds of cat care, with a fallback emoji, a short name, where they go
@@ -53,12 +53,12 @@ export type CareSection = 'scoop' | 'litter' | 'care' | 'meds'
 export const CARE: Record<TaskCare, { icon: string; label: string; section: CareSection; order: number }> = {
   scoop: { icon: '🐾', label: 'Daily scooping', section: 'scoop', order: 0 },
   litter: { icon: '🧽', label: 'Litter box deep clean', section: 'litter', order: 1 },
-  fountain: { icon: '⛲', label: 'Water fountain deep clean', section: 'care', order: 2 },
-  plates: { icon: '🍽️', label: 'Clean the cat plates', section: 'care', order: 3 },
-  feeder: { icon: '🥣', label: 'Refill the automatic feeder', section: 'care', order: 4 },
-  nails: { icon: '✂️', label: 'Nail trim', section: 'care', order: 5 },
-  teeth: { icon: '🪥', label: 'Brush teeth', section: 'care', order: 6 },
-  other: { icon: '🐾', label: 'Other cat care', section: 'care', order: 7 },
+  fountain: { icon: '⛲', label: 'Water fountain deep clean', section: 'feeding', order: 2 },
+  plates: { icon: '🍽️', label: 'Clean the cat plates', section: 'feeding', order: 3 },
+  feeder: { icon: '🥣', label: 'Refill the automatic feeder', section: 'feeding', order: 4 },
+  nails: { icon: '✂️', label: 'Nail trim', section: 'grooming', order: 5 },
+  teeth: { icon: '🪥', label: 'Brush teeth', section: 'grooming', order: 6 },
+  other: { icon: '🐾', label: 'Other cat care', section: 'other', order: 7 },
   dose: { icon: '💊', label: 'Medicine dose', section: 'meds', order: 8 },
   reorder: { icon: '🔁', label: 'Reorder medicine', section: 'meds', order: 9 },
 }

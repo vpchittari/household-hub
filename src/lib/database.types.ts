@@ -45,6 +45,7 @@ export type Database = {
           display_name: string
           color: string
           avatar: string | null
+          photo_path: string | null
           role: 'adult' | 'child'
           created_at: string
           created_by: string | null
@@ -56,6 +57,7 @@ export type Database = {
           display_name: string
           color?: string
           avatar?: string | null
+          photo_path?: string | null
           role?: 'adult' | 'child'
           created_at?: string
           created_by?: string | null
@@ -78,6 +80,7 @@ export type Database = {
           name: string
           species: string
           avatar: string | null
+          photo_path: string | null
           birthday: string | null
           vet: string | null
           notes: string | null
@@ -90,6 +93,7 @@ export type Database = {
           name: string
           species?: string
           avatar?: string | null
+          photo_path?: string | null
           birthday?: string | null
           vet?: string | null
           notes?: string | null
