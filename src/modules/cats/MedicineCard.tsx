@@ -1,11 +1,11 @@
 import { useState } from 'react'
-import { differenceInCalendarDays, format } from 'date-fns'
-import { careLevel, LEVELS } from '../../core/cats/care'
-import { DOSE_WINDOWS, doseHistory, doseState, type DoseLog, type DoseState } from '../../core/cats/doses'
+import { format } from 'date-fns'
+import { CAT_ART } from '../../core/cats/art'
+import { daysSince, DOSE_WINDOWS, doseHistory, doseState, showReorder, type DoseLog, type DoseState } from '../../core/cats/doses'
 import { useHousehold } from '../../core/household/HouseholdContext'
 import { useUndoCompletion } from '../../core/tasks/hooks'
-import { describeStatus, getStatus, nextDue } from '../../core/tasks/schedule'
 import type { Member, Pet, TaskWithStatus } from '../../lib/database.types'
+import { ArtIcon } from '../../ui/ArtIcon'
 import { MemberAvatar, PetAvatar } from '../../ui/Avatars'
 import { DoneSheet } from './DoneSheet'
 
@@ -40,9 +40,10 @@ const DOSE_STYLE: Record<DoseState, string> = {
 }
 
 /**
- * A medicine: today's doses (given by whom, at what time, or still to give),
- * the last week at a glance, and when to reorder. Both phones see the same
- * thing, so a dose is never given twice.
+ * A medicine: today's doses (given by whom, at what time, or still to give)
+ * and the last week at a glance. Both phones see the same thing, so a dose
+ * is never given twice. "Order more" appears only once the last order has
+ * been in use for its shortest supply time (14 days for every 2–3 weeks).
  */
 export function MedicineCard({ med, members, logs, now, onLogged }: { med: Medicine; members: Member[]; logs: DoseLog[]; now: Date; onLogged: (id: string, what: string) => void }) {
   const [giving, setGiving] = useState<TaskWithStatus | null>(null)
@@ -54,7 +55,7 @@ export function MedicineCard({ med, members, logs, now, onLogged }: { med: Medic
     <section aria-label={`Medicine: ${med.name}`} className="rounded-3xl bg-white p-4 shadow-soft ring-1 ring-stone-900/5">
       <div className="mb-3 flex items-center gap-3">
         <span aria-hidden className="flex size-11 items-center justify-center rounded-2xl bg-violet-100 text-2xl">
-          💊
+          {CAT_ART.medicine ? <ArtIcon src={CAT_ART.medicine} size={36} /> : '💊'}
         </span>
         <div className="min-w-0 flex-1">
           <h2 className="font-bold">{med.name}</h2>
@@ -106,7 +107,7 @@ export function MedicineCard({ med, members, logs, now, onLogged }: { med: Medic
         </div>
       )}
 
-      {med.reorder && <ReorderRow task={med.reorder} now={now} onTap={() => setReordering(true)} />}
+      {med.reorder && showReorder(med.reorder, now) && <ReorderRow task={med.reorder} now={now} onTap={() => setReordering(true)} />}
 
       {giving && (
         <DoneSheet
@@ -226,30 +227,20 @@ function DoseRow({
   )
 }
 
+/** "Time to order more · 15 days since the last order", with one tap to log the new order. */
 function ReorderRow({ task, now, onTap }: { task: TaskWithStatus; now: Date; onTap: () => void }) {
-  const level = careLevel(task, now)
-  const style = LEVELS[level]
-  const status = getStatus(task, now)
-  let text: string
-  if (status.kind === 'never') text = 'Tap when you order it'
-  else if (status.kind === 'upcoming' || status.kind === 'done-today') {
-    // "Ordered Dec 12 · reorder in 14–21 days"
-    const last = new Date(task.last_done_at!)
-    const from = differenceInCalendarDays(nextDue(last, task.interval_value, task.interval_unit), now)
-    const to = differenceInCalendarDays(nextDue(last, task.interval_max ?? task.interval_value, task.interval_unit), now)
-    text = `Ordered ${format(last, 'MMM d')} · reorder in ${from === to ? from : `${from}–${to}`} days`
-  } else text = describeStatus(status).replace(/^Due/, 'Reorder now')
+  const days = task.last_done_at ? daysSince(task.last_done_at, now) : null
   return (
-    <button type="button" onClick={onTap} className={`mt-3 flex w-full items-center gap-3 rounded-2xl p-3 text-left ring-1 ${style.tile}`}>
+    <button type="button" onClick={onTap} className="mt-3 flex w-full items-center gap-3 rounded-2xl bg-orange-50 p-3 text-left ring-1 ring-orange-200">
       <span aria-hidden className="text-2xl">
         🔁
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block text-sm font-bold">Reorder</span>
-        <span className={`block text-xs font-semibold ${style.text}`}>{text}</span>
+        <span className="block text-sm font-bold">{days === null ? 'Reorder' : 'Time to order more'}</span>
+        <span className="block text-xs text-orange-800">{days === null ? 'Tap when you order it' : `${days} days since the last order`}</span>
       </span>
-      <span aria-hidden className={`rounded-full px-2 py-0.5 text-xs font-bold ${style.badge}`}>
-        {style.emoji}
+      <span aria-hidden className="shrink-0 rounded-full bg-orange-500 px-3 py-1.5 text-sm font-bold text-white">
+        Ordered
       </span>
     </button>
   )

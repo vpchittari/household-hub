@@ -5,17 +5,19 @@ One entry per weekly release, newest first.
 ## 0.7.0: Cats tab (2026-12-12)
 
 **New**
-- **Cats tab** 🐾 with a colour for everything: ✨ green good, ⏳ yellow soon, ⚠️ orange due, ❗ red overdue, grey not logged yet. The top says what needs attention.
-- **Litter boxes:** each box tracked for deep cleans every 3–4 weeks (orange during the 4th week, red after).
-- **Water fountain** every 2 weeks, **cat plates** weekly, **nails** and **teeth** every 2 weeks for each cat.
-- **Medicine:** today's morning and evening doses with the time and who gave them, so nobody doubles up; the last 7 days at a glance; and **Reorder** ("reorder in 14–21 days"), orange when it's time.
+- **Cats tab** 🐾 with your own pictures and a calm list: only ⏳ **Soon** and ⚠️ **Due** stand out; everything else is a quiet "in 5 days".
+- **Daily scooping:** one task for all the boxes, shown like the medicine: who scooped, which day, for the last week. Tap an empty day to log it late.
+- **Litter boxes:** deep cleans every 3–4 weeks for the gray, pink and automatic boxes.
+- **Water fountain** every 2 weeks, **cat plates** weekly, **automatic feeder** refill weekly, **nails** and **teeth** every 2 weeks for each cat.
+- **These are chores too:** they show on the Chores tab (and the Home chores card) as well, with their pictures.
+- **Medicine:** today's morning and evening doses with the time and who gave them, so nobody doubles up; the last 7 days at a glance. **Time to order more** only appears 14 days after the last order.
 - **Supplies:** litter boxes, dry food bags, wet food cases. **Opened a new one** counts down; the last one turns orange and goes on the shopping list. **Bought more** adds them back and ticks it off the list.
-- **Home:** a banner for each dose that's due (one tap: ✓ Given), and a "Cats need" banner for anything else.
-- **Set up** is filled in with your routine (3 litter boxes, 4 boxes of litter, 4 bags of dry food, 6 cases of wet food, medicine twice a day). Cat chores from the Chores tab can move over, history included. Everything can be changed under **Manage**.
+- **Home:** a banner for each dose that's due (one tap: ✓ Given), and a "Cats need" banner for a reorder or the last bag of food.
+- **Set up** is filled in with your routine (daily scooping, 3 litter boxes, 4 boxes of litter, 4 bags of dry food, 6 cases of wet food, medicine twice a day). Cat chores from the Chores tab can show on the Cats tab too (an existing scooping chore is used instead of a new one). Everything can be changed under **Manage**, including **grooming cat by cat** (e.g. no tooth brushing for a cat without teeth).
 
 **Database:** run `supabase/migrations/20261212000001_cat_care.sql` (safe to run twice).
 
-**Behind the scenes:** 137 tests, including the 3–4 week window, dose states and history, supplies, and the set-up plan.
+**Behind the scenes:** 142 tests, including the 3–4 week window, dose and scooping history, when to show the reorder, which picture each task gets, supplies, and the set-up plan.
 
 ## 0.6.0: Packages, returns, links, bugs & ideas (2026-12-11)
 

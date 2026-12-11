@@ -3,8 +3,8 @@ import { supabase } from '../../lib/supabase'
 import type { Database, TaskArea, TaskWithStatus } from '../../lib/database.types'
 
 /**
- * Data access for repeating tasks. Chores use area 'chores'; cat care,
- * upkeep and medication reorders will reuse these hooks with their own area.
+ * Data access for repeating tasks. Chores use area 'chores'; cat care uses
+ * 'cats' (and shows on the Chores tab too: see CHORE_AREAS), medicine 'meds'.
  *
  * After any change we invalidate ['tasks', householdId], which refreshes
  * every list and card that shows tasks (Chores tab, Home card…).
@@ -12,8 +12,11 @@ import type { Database, TaskArea, TaskWithStatus } from '../../lib/database.type
 
 export const taskKeys = {
   all: (householdId: string) => ['tasks', householdId] as const,
-  list: (householdId: string, area: TaskArea) => ['tasks', householdId, area] as const,
+  list: (householdId: string, areas: TaskArea | TaskArea[]) => ['tasks', householdId, [areas].flat().join(',')] as const,
 }
+
+/** What the Chores tab (and its Home card) lists: house chores plus cat care chores. */
+export const CHORE_AREAS: TaskArea[] = ['chores', 'cats']
 
 export type TaskInput = Pick<
   Database['public']['Tables']['tasks']['Insert'],
@@ -31,16 +34,17 @@ export type TaskInput = Pick<
   | 'pet_id'
 >
 
-/** Active tasks in an area, each with when it was last done and by whom. */
-export function useTasks(householdId: string, area: TaskArea = 'chores') {
+/** Active tasks in an area (or several), each with when it was last done and by whom. */
+export function useTasks(householdId: string, area: TaskArea | TaskArea[] = 'chores') {
   return useQuery({
     queryKey: taskKeys.list(householdId, area),
     queryFn: async (): Promise<TaskWithStatus[]> => {
+      const areas = [area].flat()
       const { data, error } = await supabase
         .from('task_status')
         .select('*')
         .eq('household_id', householdId)
-        .eq('area', area)
+        .in('area', areas)
         .eq('active', true)
       if (error) throw error
       return data

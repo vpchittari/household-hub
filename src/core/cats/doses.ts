@@ -1,5 +1,6 @@
-import { format, isSameDay, startOfDay, subDays } from 'date-fns'
+import { differenceInCalendarDays, format, isSameDay, startOfDay, subDays } from 'date-fns'
 import type { TimeOfDay } from '../../lib/database.types'
+import { getStatus, type Schedulable } from '../tasks/schedule'
 
 /**
  * Medicine doses: one daily task per dose time (morning, evening). A dose is
@@ -48,3 +49,30 @@ export function doseHistory(
   }
   return out
 }
+
+/**
+ * One task's last `days` days (oldest first) with everything logged on each
+ * day, newest first. Used for daily scooping: who scooped, which day.
+ */
+export function dayHistory(taskId: string, logs: DoseLog[], now: Date, days = 7): { day: Date; label: string; isToday: boolean; logs: DoseLog[] }[] {
+  const mine = logs.filter((l) => l.task_id === taskId).sort((a, b) => b.done_at.localeCompare(a.done_at))
+  const out = []
+  for (let i = days - 1; i >= 0; i--) {
+    const day = startOfDay(subDays(now, i))
+    out.push({ day, label: i === 0 ? 'Today' : format(day, 'EEEEE'), isToday: i === 0, logs: mine.filter((l) => isSameDay(new Date(l.done_at), day)) })
+  }
+  return out
+}
+
+/**
+ * The "order more" reminder stays hidden while the last order is still
+ * fresh, and appears once the shortest supply time has passed (14 days for
+ * "every 2–3 weeks"). Also shown if no order has been logged yet.
+ */
+export function showReorder(task: Schedulable, now: Date): boolean {
+  const kind = getStatus(task, now).kind
+  return kind === 'never' || kind === 'due' || kind === 'overdue'
+}
+
+/** Whole days since the last order. */
+export const daysSince = (iso: string, now: Date) => differenceInCalendarDays(now, new Date(iso))

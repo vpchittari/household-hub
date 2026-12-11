@@ -5,18 +5,19 @@ import type { PetSupply, TaskWithStatus } from '../../lib/database.types'
 import { addToShoppingList, noteKeys } from '../notes/hooks'
 import { taskKeys } from '../tasks/hooks'
 import type { DoseLog } from './doses'
-import { guessCare, planCareSetup, type CareSetup } from './setup'
+import { guessCare, ONE_OF_A_KIND, planCareSetup, type CareSetup } from './setup'
 import { supplyLevel } from './supplies'
 
 /**
  * Data for the Cats tab. Care tasks and medicine are ordinary repeating
  * tasks (areas 'cats' and 'meds'), so logging one uses `useCompleteTask`
- * from core/tasks, and who did it is recorded the same way as chores.
+ * from core/tasks, and who did it is recorded the same way as chores. Cat
+ * care (area 'cats') also shows on the Chores tab.
  */
 
 const catKeys = {
   care: (householdId: string) => [...taskKeys.all(householdId), 'cat-care'] as const,
-  doseLogs: (householdId: string) => [...taskKeys.all(householdId), 'dose-logs'] as const,
+  recentLogs: (householdId: string) => [...taskKeys.all(householdId), 'recent-logs'] as const,
   supplies: (householdId: string) => ['pet-supplies', householdId] as const,
 }
 
@@ -38,16 +39,16 @@ export function useCatCare(householdId: string) {
   })
 }
 
-/** Doses given in the last 8 days, for the history grid ("who gave it, when"). */
-export function useDoseLogs(householdId: string, doseTaskIds: string[]) {
+/** Doses given and scoops done in the last 8 days, for the week grids ("who did it, which day"). */
+export function useRecentLogs(householdId: string, taskIds: string[]) {
   return useQuery({
-    queryKey: [...catKeys.doseLogs(householdId), doseTaskIds.join(',')],
-    enabled: doseTaskIds.length > 0,
+    queryKey: [...catKeys.recentLogs(householdId), taskIds.join(',')],
+    enabled: taskIds.length > 0,
     queryFn: async (): Promise<DoseLog[]> => {
       const { data, error } = await supabase
         .from('task_completions')
         .select('id, task_id, done_at, member_id')
-        .in('task_id', doseTaskIds)
+        .in('task_id', taskIds)
         .gte('done_at', subDays(new Date(), 8).toISOString())
         .order('done_at', { ascending: false })
       if (error) throw error
@@ -169,13 +170,16 @@ export function useRemoveSupply(householdId: string) {
 // ---------------------------------------------------------------------------
 /**
  * Create the starter routine in one go: care tasks, medicine, supplies, and
- * any chores being moved over from the Chores tab (their history comes too).
+ * any chores to show on the Cats tab too (they stay in Chores, with their
+ * history). A moved chore like "Scoop litter" replaces the one setup adds.
  */
 export function useSetUpCatCare(householdId: string) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: async ({ setup, pets, memberId, moveChores }: { setup: CareSetup; pets: { id: string; name: string }[]; memberId: string; moveChores: TaskWithStatus[] }) => {
       const plan = planCareSetup(setup, pets)
+      const moved = moveChores.map((c) => ({ id: c.id, care: guessCare(c.title) }))
+      plan.tasks = plan.tasks.filter((t) => !(t.care && ONE_OF_A_KIND.includes(t.care) && moved.some((m) => m.care === t.care)))
       if (plan.tasks.length) {
         const { data, error } = await supabase
           .from('tasks')
@@ -192,8 +196,8 @@ export function useSetUpCatCare(householdId: string) {
         const { error } = await supabase.from('pet_supplies').insert(plan.supplies.map((s) => ({ ...s, household_id: householdId, updated_by: memberId })))
         if (error) throw error
       }
-      for (const chore of moveChores) {
-        const { error } = await supabase.from('tasks').update({ area: 'cats', care: guessCare(chore.title) }).eq('id', chore.id)
+      for (const chore of moved) {
+        const { error } = await supabase.from('tasks').update({ area: 'cats', care: chore.care }).eq('id', chore.id)
         if (error) throw error
       }
     },
@@ -201,5 +205,50 @@ export function useSetUpCatCare(householdId: string) {
       queryClient.invalidateQueries({ queryKey: taskKeys.all(householdId) })
       queryClient.invalidateQueries({ queryKey: catKeys.supplies(householdId) })
     },
+  })
+}
+
+// ---------------------------------------------------------------------------
+// Grooming, cat by cat
+// ---------------------------------------------------------------------------
+/**
+ * Turn nail trims or tooth brushing on or off for one cat (a cat with no
+ * teeth needs no brushing). Off hides the task; on brings the old one back
+ * with its history, or starts a new one every 2 weeks.
+ */
+export function useSetGrooming(householdId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ pet, care, on }: { pet: { id: string; name: string }; care: 'nails' | 'teeth'; on: boolean }) => {
+      if (!on) {
+        const { error } = await supabase.from('tasks').update({ active: false }).eq('household_id', householdId).eq('care', care).eq('pet_id', pet.id).eq('active', true)
+        if (error) throw error
+        return
+      }
+      const { data: old, error: findError } = await supabase
+        .from('tasks')
+        .select('id')
+        .eq('household_id', householdId)
+        .eq('care', care)
+        .eq('pet_id', pet.id)
+        .order('created_at', { ascending: false })
+        .limit(1)
+      if (findError) throw findError
+      const { error } = old?.length
+        ? await supabase.from('tasks').update({ active: true }).eq('id', old[0].id)
+        : await supabase.from('tasks').insert({
+            household_id: householdId,
+            area: 'cats',
+            care,
+            pet_id: pet.id,
+            title: `${care === 'nails' ? 'Nail trim' : 'Brush teeth'} · ${pet.name}`,
+            icon: care === 'nails' ? '✂️' : '🪥',
+            interval_value: 2,
+            interval_unit: 'weeks',
+            effort: 3,
+          })
+      if (error) throw error
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: taskKeys.all(householdId) }),
   })
 }

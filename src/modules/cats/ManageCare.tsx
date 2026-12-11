@@ -1,15 +1,18 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
-import { CARE } from '../../core/cats/care'
+import { careArt } from '../../core/cats/art'
+import { byCareOrder, CARE } from '../../core/cats/care'
 import { DOSE_WINDOWS } from '../../core/cats/doses'
-import { useCatCare, useRemoveSupply, useSaveSupply, useSupplies, type SupplyInput } from '../../core/cats/hooks'
+import { useCatCare, useRemoveSupply, useSaveSupply, useSetGrooming, useSupplies, type SupplyInput } from '../../core/cats/hooks'
 import { countWord } from '../../core/cats/supplies'
 import { useHousehold } from '../../core/household/HouseholdContext'
 import { usePets } from '../../core/household/hooks'
 import { useArchiveTask, useSaveTask, type TaskInput } from '../../core/tasks/hooks'
 import { describeInterval } from '../../core/tasks/schedule'
-import type { IntervalUnit, TaskCare, TaskWithStatus, TimeOfDay } from '../../lib/database.types'
+import type { IntervalUnit, Pet, TaskCare, TaskWithStatus, TimeOfDay } from '../../lib/database.types'
+import { ArtIcon } from '../../ui/ArtIcon'
+import { PetAvatar } from '../../ui/Avatars'
 import { Button } from '../../ui/Button'
 import { Card } from '../../ui/Card'
 import { ErrorText } from '../../ui/ErrorText'
@@ -30,12 +33,16 @@ export function ManageCare() {
   const pets = usePets(household.id)
   const petName = (id: string | null) => pets.data?.find((p) => p.id === id)?.name
 
-  const row = (to: string, icon: string, title: string, detail: string) => (
+  const row = (to: string, icon: string, title: string, detail: string, art?: string | null) => (
     <li key={to}>
       <Link to={to} className="flex min-h-14 items-center gap-3 py-2">
-        <span aria-hidden className="text-2xl">
-          {icon}
-        </span>
+        {art ? (
+          <ArtIcon src={art} size={36} />
+        ) : (
+          <span aria-hidden className="flex w-9 justify-center text-2xl">
+            {icon}
+          </span>
+        )}
         <span className="min-w-0 flex-1">
           <span className="block font-medium">{title}</span>
           <span className="block text-xs text-stone-500">{detail}</span>
@@ -44,11 +51,11 @@ export function ManageCare() {
       </Link>
     </li>
   )
-  const tasks = care.data ?? []
+  const tasks = [...(care.data ?? [])].sort(byCareOrder)
   const describe = (t: TaskWithStatus) =>
     [
       t.care === 'dose' ? `${DOSE_WINDOWS[t.time_of_day].icon} ${DOSE_WINDOWS[t.time_of_day].label}` : describeInterval(t.interval_value, t.interval_unit, t.interval_max),
-      petName(t.pet_id),
+      t.title.includes(petName(t.pet_id) ?? '\u0000') ? null : petName(t.pet_id),
     ]
       .filter(Boolean)
       .join(' · ')
@@ -61,8 +68,9 @@ export function ManageCare() {
       <h1 className="text-2xl font-bold">Manage cat care</h1>
 
       <Card title="Care">
+        <p className="-mt-1 mb-1 text-xs text-stone-500">These are chores too: they also show on the Chores tab.</p>
         <ul className="divide-y divide-stone-100">
-          {tasks.filter((t) => t.area === 'cats').map((t) => row(`/cats/task/${t.id}`, t.icon || CARE[t.care ?? 'other'].icon, t.title, describe(t)))}
+          {tasks.filter((t) => t.area === 'cats').map((t) => row(`/cats/task/${t.id}`, t.icon || CARE[t.care ?? 'other'].icon, t.title, describe(t), careArt(t)))}
         </ul>
         <Link to="/cats/task/new" className="mt-2 inline-block text-sm font-semibold text-brand-700">
           + Add something to track
@@ -71,12 +79,14 @@ export function ManageCare() {
 
       <Card title="Medicine">
         <ul className="divide-y divide-stone-100">
-          {tasks.filter((t) => t.area === 'meds').map((t) => row(`/cats/task/${t.id}`, t.icon || CARE[t.care ?? 'dose'].icon, t.title, describe(t)))}
+          {tasks.filter((t) => t.area === 'meds').map((t) => row(`/cats/task/${t.id}`, t.icon || CARE[t.care ?? 'dose'].icon, t.title, describe(t), careArt(t)))}
         </ul>
         <Link to="/cats/setup?only=medicine" className="mt-2 inline-block text-sm font-semibold text-brand-700">
           + Add a medicine
         </Link>
       </Card>
+
+      {(pets.data ?? []).length > 0 && <GroomingByCat pets={pets.data!} tasks={tasks} />}
 
       <Card title="Supplies">
         <ul className="divide-y divide-stone-100">
@@ -88,6 +98,54 @@ export function ManageCare() {
       </Card>
       <ErrorText error={care.error ?? supplies.error} />
     </>
+  )
+}
+
+/**
+ * Nails and teeth, cat by cat: tap to turn one on or off (a cat with no
+ * teeth needs no brushing). Off keeps the history; on again brings it back.
+ */
+function GroomingByCat({ pets, tasks }: { pets: Pet[]; tasks: TaskWithStatus[] }) {
+  const { household } = useHousehold()
+  const setGrooming = useSetGrooming(household.id)
+  const kinds = [
+    { care: 'nails' as const, label: 'Nails' },
+    { care: 'teeth' as const, label: 'Teeth' },
+  ]
+  return (
+    <Card title="Grooming, cat by cat">
+      <ul className="divide-y divide-stone-100">
+        {pets.map((pet) => (
+          <li key={pet.id} className="flex min-h-14 items-center gap-3 py-2">
+            <PetAvatar pet={pet} size={36} />
+            <span className="min-w-0 flex-1 truncate font-medium">{pet.name}</span>
+            {kinds.map((k) => {
+              const on = tasks.some((t) => t.care === k.care && t.pet_id === pet.id)
+              const busy = setGrooming.isPending && setGrooming.variables?.pet.id === pet.id && setGrooming.variables.care === k.care
+              const art = careArt({ care: k.care, title: '' })
+              return (
+                <button
+                  key={k.care}
+                  type="button"
+                  aria-pressed={on}
+                  aria-label={`${k.label} for ${pet.name}`}
+                  disabled={busy}
+                  onClick={() => setGrooming.mutate({ pet, care: k.care, on: !on })}
+                  className={`inline-flex min-h-10 items-center gap-1 rounded-full py-1 pr-3 pl-1.5 text-sm font-semibold ring-1 transition-colors disabled:opacity-50 ${
+                    on ? 'bg-brand-50 text-brand-800 ring-brand-600' : 'bg-white text-stone-400 ring-stone-200 [&_img]:opacity-40 [&_img]:grayscale'
+                  }`}
+                >
+                  {art ? <ArtIcon src={art} size={24} /> : null}
+                  {k.label}
+                </button>
+              )
+            })}
+          </li>
+        ))}
+      </ul>
+      <p className="mt-1 text-xs text-stone-500">Tap to turn on or off. Turning one off keeps its history.</p>
+      <ErrorText error={setGrooming.error} />
+    </Card>
   )
 }
 

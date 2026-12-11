@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { careLevel } from './care'
-import { doseHistory, doseState } from './doses'
+import { careArtName } from './art'
+import { byCareOrder, careLevel, flagOf } from './care'
+import { dayHistory, doseHistory, doseState, showReorder } from './doses'
 import { DEFAULT_SETUP, guessCare, looksLikeCatCare, planCareSetup } from './setup'
 import { countWord, daysLeft, describeDaysLeft, supplyLevel } from './supplies'
 
@@ -19,6 +20,59 @@ describe('care levels', () => {
   })
   it('a weekly plate wash done today is good', () => {
     expect(careLevel({ interval_value: 1, interval_unit: 'weeks', last_done_at: daysAgo(0) }, NOW)).toBe('good')
+  })
+  it('only flags Soon and Due (overdue shows as Due)', () => {
+    expect(['good', 'soon', 'due', 'overdue', 'new'].map((l) => flagOf(l as never))).toEqual([null, 'soon', 'due', 'due', null])
+  })
+  it('keeps a steady order: kind, then name', () => {
+    const list = [
+      { care: 'teeth' as const, title: 'Brush teeth · Mochi' },
+      { care: 'litter' as const, title: 'Pink litter box' },
+      { care: 'fountain' as const, title: 'Water fountain' },
+      { care: 'litter' as const, title: 'Gray litter box' },
+    ].sort(byCareOrder)
+    expect(list.map((t) => t.title)).toEqual(['Gray litter box', 'Pink litter box', 'Water fountain', 'Brush teeth · Mochi'])
+  })
+})
+
+describe('pictures', () => {
+  it('picks the right picture for each kind of care', () => {
+    expect(careArtName({ care: 'scoop', title: 'Scoop litter boxes' })).toBe('litter-gray')
+    expect(careArtName({ care: 'litter', title: 'Gray litter box' })).toBe('litter-gray-clean')
+    expect(careArtName({ care: 'litter', title: 'Pink litter box' })).toBe('litter-pink-clean')
+    expect(careArtName({ care: 'litter', title: 'Automatic litter box' })).toBe('litter-auto')
+    expect(careArtName({ care: 'feeder', title: 'Refill automatic feeder' })).toBe('feeder')
+    expect(careArtName({ care: 'reorder', title: 'Reorder Gabapentin' })).toBe('medicine')
+    expect(careArtName({ care: 'other', title: 'Wash cat beds' })).toBeNull()
+    expect(careArtName({ care: null, title: 'Vacuum' })).toBeNull()
+  })
+})
+
+describe('daily scooping', () => {
+  it('shows who scooped each day of the week', () => {
+    const logs = [
+      { task_id: 's', done_at: daysAgo(0, 8), member_id: 'm1' },
+      { task_id: 's', done_at: daysAgo(2, 20), member_id: 'm2' },
+      { task_id: 's', done_at: daysAgo(2, 9), member_id: 'm1' },
+      { task_id: 'other', done_at: daysAgo(1, 9), member_id: 'm1' },
+    ]
+    const week = dayHistory('s', logs, NOW)
+    expect(week).toHaveLength(7)
+    expect(week[6]).toMatchObject({ label: 'Today', isToday: true })
+    expect(week[6].logs.map((l) => l.member_id)).toEqual(['m1'])
+    expect(week[5].logs).toEqual([])
+    expect(week[4].logs.map((l) => l.member_id)).toEqual(['m2', 'm1'])
+  })
+})
+
+describe('reordering medicine', () => {
+  const reorder = (last: string | null) => ({ interval_value: 2, interval_max: 3, interval_unit: 'weeks' as const, last_done_at: last })
+  it('stays hidden until 14 days after the last order', () => {
+    expect(showReorder(reorder(daysAgo(0)), NOW)).toBe(false)
+    expect(showReorder(reorder(daysAgo(13)), NOW)).toBe(false)
+    expect(showReorder(reorder(daysAgo(14)), NOW)).toBe(true)
+    expect(showReorder(reorder(daysAgo(30)), NOW)).toBe(true)
+    expect(showReorder(reorder(null), NOW)).toBe(true)
   })
 })
 
@@ -76,11 +130,13 @@ describe('setting up', () => {
     const plan = planCareSetup({ ...DEFAULT_SETUP, groomPetIds: ['p1', 'p2'], medicine: { ...DEFAULT_SETUP.medicine!, petId: 'p1', name: 'Gabapentin' } }, pets)
     const titles = plan.tasks.map((t) => t.title)
     expect(titles).toEqual([
-      'Metal box 1',
-      'Metal box 2',
-      'Automatic box',
+      'Scoop litter boxes',
+      'Gray litter box',
+      'Pink litter box',
+      'Automatic litter box',
       'Water fountain deep clean',
       'Clean cat plates',
+      'Refill automatic feeder',
       'Nail trim · Mochi',
       'Brush teeth · Mochi',
       'Nail trim · Biscuit',
@@ -89,8 +145,10 @@ describe('setting up', () => {
       'Gabapentin',
       'Reorder Gabapentin',
     ])
-    expect(plan.tasks[0]).toMatchObject({ care: 'litter', interval_value: 3, interval_max: 4, interval_unit: 'weeks', area: 'cats' })
-    expect(plan.tasks[2].icon).toBe('🤖')
+    expect(plan.tasks[0]).toMatchObject({ care: 'scoop', interval_value: 1, interval_unit: 'days', area: 'cats' })
+    expect(plan.tasks[1]).toMatchObject({ care: 'litter', interval_value: 3, interval_max: 4, interval_unit: 'weeks', area: 'cats' })
+    expect(plan.tasks[3].icon).toBe('🤖')
+    expect(plan.tasks.find((t) => t.care === 'feeder')).toMatchObject({ interval_value: 1, interval_unit: 'weeks', area: 'cats' })
     expect(plan.tasks.filter((t) => t.care === 'dose').map((t) => t.time_of_day)).toEqual(['morning', 'evening'])
     expect(plan.tasks.at(-1)).toMatchObject({ care: 'reorder', area: 'meds', interval_value: 2, interval_max: 3, pet_id: 'p1' })
     expect(plan.logReorderNow).toBe(true)
@@ -113,5 +171,9 @@ describe('setting up', () => {
     expect(looksLikeCatCare('Wash bedsheets')).toBe(false)
     expect(guessCare('Clean pink litter box')).toBe('litter')
     expect(guessCare('Wash water bowl')).toBe('fountain')
+    expect(guessCare('Scoop litter')).toBe('scoop')
+    expect(guessCare('Deep clean pink litter box')).toBe('litter')
+    expect(guessCare('Refill cat feeder')).toBe('feeder')
+    expect(looksLikeCatCare('Scoop')).toBe(true)
   })
 })

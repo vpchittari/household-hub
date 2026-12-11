@@ -5,11 +5,14 @@ type SupplyInsert = Omit<Database['public']['Tables']['pet_supplies']['Insert'],
 
 /** What the "Set up cat care" form asks for. Defaults are this household's routine. */
 export type CareSetup = {
+  /** One daily "Scoop litter boxes" task (the boxes are scooped together). */
+  scoopDaily: boolean
   litterBoxes: string[]
   /** Deep clean every `litterEvery[0]`–`litterEvery[1]` weeks. */
   litterEvery: [number, number]
   fountainWeeks: number | null
   platesWeeks: number | null
+  feederWeeks: number | null
   nailsWeeks: number | null
   teethWeeks: number | null
   /** Pets to track grooming for, one by one. */
@@ -19,10 +22,12 @@ export type CareSetup = {
 }
 
 export const DEFAULT_SETUP: CareSetup = {
-  litterBoxes: ['Metal box 1', 'Metal box 2', 'Automatic box'],
+  scoopDaily: true,
+  litterBoxes: ['Gray litter box', 'Pink litter box', 'Automatic litter box'],
   litterEvery: [3, 4],
   fountainWeeks: 2,
   platesWeeks: 1,
+  feederWeeks: 1,
   nailsWeeks: 2,
   teethWeeks: 2,
   groomPetIds: [],
@@ -47,11 +52,15 @@ const weekly = (title: string, care: TaskCare, weeks: number, extra: Partial<Tas
 /** The tasks and supplies to create, from the form. `reorder` is the reorder task, if "ordered today" should log it. */
 export function planCareSetup(setup: CareSetup, pets: Pick<Pet, 'id' | 'name'>[]) {
   const tasks: TaskInsert[] = []
+  if (setup.scoopDaily) {
+    tasks.push({ title: 'Scoop litter boxes', care: 'scoop', area: 'cats', interval_value: 1, interval_unit: 'days', icon: '🐾', effort: 2 })
+  }
   for (const name of setup.litterBoxes.map((n) => n.trim()).filter(Boolean)) {
-    tasks.push(weekly(name, 'litter', setup.litterEvery[0], { interval_max: setup.litterEvery[1] > setup.litterEvery[0] ? setup.litterEvery[1] : null, icon: /auto/i.test(name) ? '🤖' : '🧹', effort: 5 }))
+    tasks.push(weekly(name, 'litter', setup.litterEvery[0], { interval_max: setup.litterEvery[1] > setup.litterEvery[0] ? setup.litterEvery[1] : null, icon: /auto/i.test(name) ? '🤖' : '🧽', effort: 5 }))
   }
   if (setup.fountainWeeks) tasks.push(weekly('Water fountain deep clean', 'fountain', setup.fountainWeeks, { icon: '⛲' }))
   if (setup.platesWeeks) tasks.push(weekly('Clean cat plates', 'plates', setup.platesWeeks, { icon: '🍽️', effort: 2 }))
+  if (setup.feederWeeks) tasks.push(weekly('Refill automatic feeder', 'feeder', setup.feederWeeks, { icon: '🥣', effort: 1 }))
   for (const pet of pets.filter((p) => setup.groomPetIds.includes(p.id))) {
     if (setup.nailsWeeks) tasks.push(weekly(`Nail trim · ${pet.name}`, 'nails', setup.nailsWeeks, { pet_id: pet.id, icon: '✂️' }))
     if (setup.teethWeeks) tasks.push(weekly(`Brush teeth · ${pet.name}`, 'teeth', setup.teethWeeks, { pet_id: pet.id, icon: '🪥' }))
@@ -97,15 +106,17 @@ export function planCareSetup(setup: CareSetup, pets: Pick<Pet, 'id' | 'name'>[]
   return { tasks, supplies, logReorderNow: !!reorder && !!med?.orderedToday }
 }
 
-/** Chores that look like cat care ("Clean pink litter box"), to offer moving them to the Cats tab. */
+/** Chores that look like cat care ("Clean pink litter box"), to offer showing them on the Cats tab too. */
 export function looksLikeCatCare(title: string, petNames: string[] = []): boolean {
-  if (/\b(litter|cats?|kitty|kitten|fountain|nails?|teeth|tooth|kibble|catnip|scratch(er|ing)?|cat food|food bowls?|water bowls?|cat plates?)\b/i.test(title)) return true
+  if (/\b(litter|scoop(ing)?|cats?|kitty|kitten|fountain|feeder|nails?|teeth|tooth|kibble|catnip|scratch(er|ing)?|cat food|food bowls?|water bowls?|cat plates?)\b/i.test(title)) return true
   return petNames.some((n) => n && new RegExp(`\\b${n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i').test(title))
 }
 
 /** Which kind of cat care a moved chore is. */
 export function guessCare(title: string): TaskCare {
   const t = title.toLowerCase()
+  if (/scoop/.test(t)) return 'scoop'
+  if (/feeder/.test(t)) return 'feeder'
   if (/litter/.test(t)) return 'litter'
   if (/fountain|water bowl/.test(t)) return 'fountain'
   if (/plate|bowl|dish/.test(t)) return 'plates'
@@ -113,3 +124,6 @@ export function guessCare(title: string): TaskCare {
   if (/teeth|tooth/.test(t)) return 'teeth'
   return 'other'
 }
+
+/** Kinds a household has just one of: a moved chore of this kind replaces the one setup would add. */
+export const ONE_OF_A_KIND: TaskCare[] = ['scoop', 'fountain', 'plates', 'feeder']

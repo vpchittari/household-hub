@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { careLevel, needsAttention } from '../../core/cats/care'
-import { DOSE_WINDOWS, doseState } from '../../core/cats/doses'
+import { careLevel } from '../../core/cats/care'
+import { DOSE_WINDOWS, doseState, showReorder } from '../../core/cats/doses'
 import { useCatCare, useSupplies } from '../../core/cats/hooks'
 import { supplyLevel } from '../../core/cats/supplies'
 import { useHousehold } from '../../core/household/HouseholdContext'
@@ -11,8 +11,8 @@ import { Toast } from '../../ui/Toast'
 
 /**
  * Cats on Home: a banner for each medicine dose that's due (one tap: given),
- * then one banner listing anything else the cats need (overdue cleaning, a
- * reorder, the last bag of food).
+ * then one banner for a medicine to reorder or the last bag of food. Cat
+ * cleaning and grooming are chores, so they're in the Chores card on Home.
  */
 export default function CatsHomeBanners() {
   const { household, member } = useHousehold()
@@ -32,7 +32,9 @@ export default function CatsHomeBanners() {
     .filter((d) => d.state === 'due' || d.state === 'late')
 
   const others = [
-    ...tasks.filter((t) => t.care !== 'dose').map((t) => ({ name: t.title, level: careLevel(t, now) })).filter((x) => needsAttention(x.level)),
+    ...tasks
+      .filter((t) => t.care === 'reorder' && t.last_done_at && showReorder(t, now))
+      .map((t) => ({ name: t.title, level: careLevel(t, now) === 'overdue' ? ('overdue' as const) : ('due' as const) })),
     ...(supplies.data ?? [])
       .filter((s) => supplyLevel(s) !== 'good')
       .map((s) => ({ name: supplyLevel(s) === 'out' ? `Out of ${s.name.toLowerCase()}` : `Last ${s.unit} of ${s.name.toLowerCase()}`, level: supplyLevel(s) === 'out' ? ('overdue' as const) : ('due' as const) })),

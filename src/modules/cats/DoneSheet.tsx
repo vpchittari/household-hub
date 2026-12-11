@@ -11,13 +11,15 @@ import { ErrorText } from '../../ui/ErrorText'
 
 /**
  * "Who did it, and when?" for a piece of cat care or a medicine dose.
- * Defaults to you, just now: one tap on Save.
+ * Defaults to you, just now: one tap on Save. `at` starts it at an earlier
+ * time instead (e.g. logging yesterday's scooping).
  */
 export function DoneSheet({
   task,
   heading,
   icon,
   saveLabel = 'Save',
+  at,
   onClose,
   onDone,
 }: {
@@ -25,6 +27,7 @@ export function DoneSheet({
   heading: string
   icon: ReactNode
   saveLabel?: string
+  at?: Date
   onClose: () => void
   onDone: (completionId: string) => void
 }) {
@@ -32,8 +35,8 @@ export function DoneSheet({
   const members = useHouseholdMembers(household.id)
   const complete = useCompleteTask(household.id)
   const [who, setWho] = useState(member.id)
-  const [when, setWhen] = useState<'now' | 'earlier'>('now')
-  const [earlier, setEarlier] = useState(() => format(subHours(new Date(), 1), "yyyy-MM-dd'T'HH:mm"))
+  const [when, setWhen] = useState<'now' | 'earlier'>(at ? 'earlier' : 'now')
+  const [earlier, setEarlier] = useState(() => format(at ?? subHours(new Date(), 1), "yyyy-MM-dd'T'HH:mm"))
   const [problem, setProblem] = useState<string | null>(null)
 
   useEffect(() => {

@@ -2,14 +2,17 @@
 -- Cat care (week 7)
 --
 -- Cat care reuses the repeating tasks from week 3 (who did it, and when):
---   area 'cats': litter box deep cleans, fountain, plates, nails, teeth
+--   area 'cats': daily scooping, litter box deep cleans, fountain, plates,
+--                automatic feeder, nails, teeth. These are chores too: the
+--                Chores tab lists areas 'chores' and 'cats' together.
 --   area 'meds': medicine doses (one daily task per dose time) and reorders
 --
 -- tasks.interval_max  an upper end for "every 3–4 weeks" (same unit as
 --                     interval_value). Due from 3 weeks, overdue after 4.
 -- tasks.care          what kind of cat care a task is, so the Cats tab can
---                     group and draw it: litter, fountain, plates, nails,
---                     teeth, dose, reorder, other. Null for ordinary chores.
+--                     group and draw it: scoop, litter (deep clean),
+--                     fountain, plates, feeder, nails, teeth, dose, reorder,
+--                     other. Null for ordinary chores.
 --
 -- pet_supplies: litter, dry food, wet food… counted in whole boxes, bags or
 -- cases. Low when you're on the last one (low_at), so it can go on the
@@ -19,8 +22,10 @@
 -- =============================================================================
 
 alter table public.tasks add column if not exists interval_max integer check (interval_max between 1 and 365);
-alter table public.tasks add column if not exists care text
-  check (care in ('litter', 'fountain', 'plates', 'nails', 'teeth', 'dose', 'reorder', 'other'));
+alter table public.tasks add column if not exists care text;
+alter table public.tasks drop constraint if exists tasks_care_check;
+alter table public.tasks add constraint tasks_care_check
+  check (care in ('scoop', 'litter', 'fountain', 'plates', 'feeder', 'nails', 'teeth', 'dose', 'reorder', 'other'));
 
 alter table public.tasks drop constraint if exists tasks_interval_range_check;
 alter table public.tasks add constraint tasks_interval_range_check

@@ -330,7 +330,7 @@ type FoodItemRow = {
 export type TaskArea = 'chores' | 'cats' | 'upkeep' | 'meds'
 export type IntervalUnit = 'hours' | 'days' | 'weeks' | 'months' | 'years'
 export type TimeOfDay = 'any' | 'morning' | 'evening'
-export type TaskCare = 'litter' | 'fountain' | 'plates' | 'nails' | 'teeth' | 'dose' | 'reorder' | 'other'
+export type TaskCare = 'scoop' | 'litter' | 'fountain' | 'plates' | 'feeder' | 'nails' | 'teeth' | 'dose' | 'reorder' | 'other'
 
 type PetSupplyRow = {
   id: string

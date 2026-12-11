@@ -42,7 +42,8 @@ describe('cat care', () => {
     await expect(
       rows(ALEX, `insert into public.tasks (household_id, title, interval_value, interval_max) values ($1, 'x', 4, 3)`, [home]),
     ).rejects.toThrow(/tasks_interval_range_check/)
-    await expect(rows(ALEX, `insert into public.tasks (household_id, title, care) values ($1, 'x', 'bath')`, [home])).rejects.toThrow(/check/)
+    await expect(rows(ALEX, `insert into public.tasks (household_id, title, care) values ($1, 'x', 'bath')`, [home])).rejects.toThrow(/tasks_care_check/)
+    expect(await rows(ALEX, `insert into public.tasks (household_id, title, area, care) values ($1, 'Scoop', 'cats', 'scoop'), ($1, 'Refill feeder', 'cats', 'feeder') returning care`, [home])).toHaveLength(2)
   })
 
   it('shares supplies with the household only', async () => {

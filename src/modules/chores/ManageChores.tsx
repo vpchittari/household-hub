@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 import { ChevronLeft, ChevronRight, Plus } from 'lucide-react'
 import { useHousehold } from '../../core/household/HouseholdContext'
-import { useTasks } from '../../core/tasks/hooks'
+import { CHORE_AREAS, useTasks } from '../../core/tasks/hooks'
 import { describeInterval } from '../../core/tasks/schedule'
 import { buttonClass } from '../../ui/Button'
 import { Card } from '../../ui/Card'
@@ -9,10 +9,10 @@ import { ErrorText } from '../../ui/ErrorText'
 import { ChoreIcon } from './ChoreIcon'
 import { effortLabel } from './labels'
 
-/** /chores/manage: every chore A–Z. Tap one to edit it; add new ones here. */
+/** /chores/manage: every chore A–Z. Tap one to edit it; add new ones here. Cat chores open their Cats editor. */
 export function ManageChores() {
   const { household } = useHousehold()
-  const tasks = useTasks(household.id)
+  const tasks = useTasks(household.id, CHORE_AREAS)
   const list = [...(tasks.data ?? [])].sort((a, b) => a.title.localeCompare(b.title))
 
   return (
@@ -39,12 +39,12 @@ export function ManageChores() {
           <ul className="divide-y divide-stone-100">
             {list.map((t) => (
               <li key={t.id}>
-                <Link to={`/chores/${t.id}`} className="flex items-center gap-3 rounded-2xl p-2 hover:bg-stone-50">
+                <Link to={t.area === 'cats' ? `/cats/task/${t.id}` : `/chores/${t.id}`} className="flex items-center gap-3 rounded-2xl p-2 hover:bg-stone-50">
                   <ChoreIcon task={t} size="sm" />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-semibold">{t.title}</span>
                     <span className="block text-xs text-stone-500">
-                      {describeInterval(t.interval_value, t.interval_unit)} · {effortLabel(t.effort)}
+                      {describeInterval(t.interval_value, t.interval_unit, t.interval_max)} · {effortLabel(t.effort)}
                     </span>
                   </span>
                   <ChevronRight aria-hidden className="size-4 text-stone-300" />

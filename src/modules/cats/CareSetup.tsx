@@ -39,9 +39,11 @@ export function CareSetupScreen() {
     onlyMedicine
       ? {
           ...DEFAULT_SETUP,
+          scoopDaily: false,
           litterBoxes: [],
           fountainWeeks: null,
           platesWeeks: null,
+          feederWeeks: null,
           nailsWeeks: null,
           teethWeeks: null,
           supplies: [],
@@ -109,6 +111,18 @@ export function CareSetupScreen() {
       {!onlyMedicine && (
         <>
           <Card title="🧹 Litter boxes">
+            <label className="mb-3 flex items-center gap-2 font-medium">
+              <input
+                type="checkbox"
+                checked={s.scoopDaily}
+                onChange={(e) => set({ scoopDaily: e.target.checked })}
+                className="size-5 accent-brand-700"
+              />
+              Scoop every day (all boxes at once)
+            </label>
+            <p className="mb-1 text-sm font-medium text-stone-700">
+              Boxes to deep clean
+            </p>
             <ul className="space-y-2">
               {s.litterBoxes.map((name, i) => (
                 <li key={i} className="flex gap-2">
@@ -156,7 +170,7 @@ export function CareSetupScreen() {
             />
           </Card>
 
-          <Card title="💧 Water & plates">
+          <Card title="💧 Water, plates & feeder">
             <Toggle
               label="⛲ Deep clean the water fountain"
               on={s.fountainWeeks !== null}
@@ -178,6 +192,18 @@ export function CareSetupScreen() {
                 label="every"
                 value={s.platesWeeks ?? 1}
                 onChange={(a) => set({ platesWeeks: a })}
+                unit="weeks"
+              />
+            </Toggle>
+            <Toggle
+              label="🥣 Refill the automatic feeder"
+              on={s.feederWeeks !== null}
+              onChange={(on) => set({ feederWeeks: on ? 1 : null })}
+            >
+              <Every
+                label="every"
+                value={s.feederWeeks ?? 1}
+                onChange={(a) => set({ feederWeeks: a })}
                 unit="weeks"
               />
             </Toggle>
@@ -351,10 +377,11 @@ export function CareSetupScreen() {
       )}
 
       {catChores.length > 0 && (
-        <Card title="Move from Chores">
+        <Card title="Your cat chores">
           <p className="mb-2 text-sm text-stone-600">
-            These chores look like cat care. Move them to the Cats tab? Their
-            history comes too.
+            These chores look like cat care. Show them on the Cats tab too?
+            They stay on the Chores tab, with their history. A ticked scooping,
+            fountain, plates or feeder chore is used instead of a new one.
           </p>
           {catChores.map((c) => (
             <label key={c.id} className="flex items-center gap-2 py-1 text-sm">
