@@ -3,8 +3,10 @@ import { Check } from "lucide-react";
 import { useHousehold } from "../../core/household/HouseholdContext";
 import { useUpdateNote } from "../../core/notes/hooks";
 import { kindOf } from "../../core/notes/kinds";
+import { shortenLinks } from "../../core/notes/links";
 import type { Member, Note } from "../../lib/database.types";
 import { describeDay } from "./labels";
+import { NoteLink } from "./Links";
 
 /** Soft background per kind, for the icon bubble. */
 export const KIND_TINT: Record<string, string> = {
@@ -14,6 +16,8 @@ export const KIND_TINT: Record<string, string> = {
   gift: "bg-pink-100",
   money: "bg-lime-100",
   packing: "bg-amber-100",
+  package: "bg-orange-100",
+  return: "bg-teal-100",
   thought: "bg-stone-100",
 };
 
@@ -29,13 +33,24 @@ export function NoteFacts({
 }) {
   const { member } = useHousehold();
   const author = members.find((m) => m.auth_user_id === note.author_id);
+  const kind = kindOf(note.kind);
   const facts = [
     note.visibility === "everyone" ? "👥 Everyone" : "🔒 Just me",
-    note.remind_on && !note.done_at
+    note.kind === "package" && !note.done_at
+      ? note.event_on
+        ? `🚚 ${describeDay(note.event_on, now)}`
+        : "🚚 On the way"
+      : null,
+    note.remind_on && !note.done_at && note.kind !== "package"
       ? `🔔 ${describeDay(note.remind_on, now)}`
       : null,
-    note.event_on && note.event_on !== note.remind_on
-      ? `📅 ${describeDay(note.event_on, now)}`
+    note.event_on &&
+    note.event_on !== note.remind_on &&
+    note.kind !== "package"
+      ? `${note.kind === "return" ? "⏳ Due" : "📅"} ${describeDay(note.event_on, now)}`
+      : null,
+    note.place
+      ? `📍 ${kind.placeLabel ? `${kind.placeLabel} ` : ""}${note.place}`
       : null,
     note.amount != null
       ? `💵 $${note.amount % 1 ? note.amount.toFixed(2) : note.amount}`
@@ -89,7 +104,7 @@ export function NoteCard({
             </span>
             {showText && (
               <span className="line-clamp-2 block text-sm text-stone-500">
-                {note.text}
+                {shortenLinks(note.text)}
               </span>
             )}
             <NoteFacts note={note} members={members} now={now} />
@@ -120,6 +135,11 @@ export function NoteCard({
           </button>
         </div>
       </div>
+      {note.url && !done && (
+        <div className="mt-2 pl-14">
+          <NoteLink note={note} />
+        </div>
+      )}
       {note.checklist.length > 0 && !done && (
         <div className="mt-2 pl-14">
           <Checklist note={note} />

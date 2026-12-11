@@ -18,8 +18,8 @@ import { dayHeading } from './labels'
 
 type Filter = 'all' | 'upcoming' | 'done' | Note['kind']
 
-/** Searchable text of a note: its words, title, person and checklist. */
-const searchText = (n: Note) => [n.text, n.title, n.person, ...n.checklist.map((c) => c.text)].filter(Boolean).join(' ')
+/** Searchable text of a note: its words, title, person, place, link and checklist. */
+const searchText = (n: Note) => [n.text, n.title, n.person, n.place, n.url, ...n.checklist.map((c) => c.text)].filter(Boolean).join(' ')
 
 /**
  * The Notes tab: every brain dump, sorted. Search finds anything (done

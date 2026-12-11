@@ -1,7 +1,7 @@
 import { addYears, differenceInCalendarDays, isValid, parseISO } from 'date-fns'
 import { ymd } from './dates'
 import { isKind, type NoteSort } from './kinds'
-import { sortWithRules } from './rules'
+import { GIFT, sortWithRules } from './rules'
 
 /**
  * Gemini's answer is checked field by field before it's used: anything
@@ -9,8 +9,14 @@ import { sortWithRules } from './rules'
  * hold, whatever the AI says:
  * - gift ideas are private (so a present stays a surprise);
  * - private notes never add to the shared shopping list (their "buy" items
- *   become to-dos inside the note instead).
+ *   become to-dos inside the note instead);
+ * - links come only from the note itself (a tracking number or a pasted
+ *   link), never from the AI, so it can't make one up.
  */
+
+/** Kinds the phone spots reliably (a tracking number, "return…"), which a vaguer AI answer doesn't override. */
+const KEEP_IF_VAGUE = new Set(['package', 'return'])
+const VAGUE = new Set(['reminder', 'todo', 'thought', 'buy'])
 export function normalizeSort(raw: unknown, text: string, now: Date): NoteSort {
   const fallback = sortWithRules(text, now)
   const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>
@@ -27,12 +33,16 @@ export function normalizeSort(raw: unknown, text: string, now: Date): NoteSort {
     return ymd(d)
   }
 
-  const kind = isKind(r.kind) ? r.kind : fallback.kind
+  let kind = isKind(r.kind) ? r.kind : fallback.kind
+  if (KEEP_IF_VAGUE.has(fallback.kind) && VAGUE.has(kind)) kind = fallback.kind
   let visibility = r.visibility === 'me' || r.visibility === 'everyone' ? r.visibility : fallback.visibility
   if (kind === 'gift') visibility = 'me'
+  if (kind === 'package' && GIFT.test(text.toLowerCase())) visibility = 'me'
 
   const event_on = date(r.event_on, addYears(today, -1))
   let remind_on = 'remind_on' in r ? date(r.remind_on, addYears(today, -1)) : fallback.remind_on
+  // A package's banner is its delivery day; until then it's "on the way".
+  if (kind === 'package') remind_on = event_on
   if (remind_on && remind_on < ymd(today)) remind_on = ymd(today)
 
   let shopping = list(r.shopping)
@@ -53,6 +63,8 @@ export function normalizeSort(raw: unknown, text: string, now: Date): NoteSort {
     remind_on,
     amount,
     person: str(r.person, 60),
+    url: fallback.url,
+    place: str(r.place, 60) ?? fallback.place,
     shopping,
     todos,
   }

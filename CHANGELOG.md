@@ -2,6 +2,21 @@
 
 One entry per weekly release, newest first.
 
+## 0.6.0: Packages, returns, links, bugs & ideas (2026-12-11)
+
+**New**
+- **Packages** 📦: paste a tracking number or link, or write "ordered cat food, arriving Thursday". UPS, USPS, FedEx and DHL numbers get a **Track** button. On the delivery day a banner on Home shows it with **Track** and **✓ Got it**; until then it's in an **On the way** banner. Shared with everyone, unless it sounds like a present.
+- **Returns** ↩️: "return water bottle to Amazon at Whole Foods by Feb 1" becomes "Return water bottle to Amazon", due Feb 1, drop-off at Whole Foods, with a banner from Jan 29 until you tick **Returned**.
+- **Links in any note:** they're tappable, the first one gets its own button, and you can add or change it under **Edit**. Only web links are allowed.
+- **Settings → Bugs & ideas:** write down something that's wrong (and where) or an idea. Shared with the household; tick off when fixed. **Copy list** copies the open ones, ready to paste into a Claude session. Bugs note the app version and iOS version.
+- The app version is shown at the bottom of Bugs & ideas.
+
+**Database:** run `supabase/migrations/20261211000001_packages_links_feedback.sql` (safe to run twice).
+
+**Gemini:** paste the new `supabase/functions/sort-note/index.ts` into the `sort-note` function and deploy, so Gemini knows about packages and returns. Until then, the app's own rules still spot them.
+
+**Behind the scenes:** 122 tests, including tracking numbers by carrier, links that aren't web links being refused, and the return example.
+
 ## 0.5.0: Notes, reminder banners and the shopping list (2026-12-08)
 
 **New**

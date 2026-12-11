@@ -99,6 +99,8 @@ export function fieldsFor(sort: NoteSort) {
     remind_on: sort.remind_on,
     amount: sort.amount,
     person: sort.person,
+    url: sort.url,
+    place: sort.place,
     checklist,
   }
 }
@@ -190,6 +192,8 @@ export function useCreateNote(householdId: string, authUserId: string) {
       const sort = { ...guess, ...chosen }
       if (sort.kind === 'gift') sort.visibility = 'me'
       if (sort.visibility === 'me') sort.shopping = []
+      // For a package, the day you pick for its banner is the delivery day.
+      if (sort.kind === 'package' && chosen && 'remind_on' in chosen) sort.event_on = sort.remind_on
       const chosenByYou = !!chosen && Object.keys(chosen).length > 0
       const sortedBy = chosenByYou ? 'you' : aiSortingOn() ? 'pending' : 'rules'
 
@@ -211,7 +215,7 @@ export function useCreateNote(householdId: string, authUserId: string) {
   })
 }
 
-type NotePatch = Partial<Pick<Note, 'text' | 'title' | 'icon' | 'kind' | 'visibility' | 'remind_on' | 'event_on' | 'amount' | 'person' | 'checklist' | 'done_at' | 'done_by' | 'sorted_by'>>
+type NotePatch = Partial<Pick<Note, 'text' | 'title' | 'icon' | 'kind' | 'visibility' | 'remind_on' | 'event_on' | 'amount' | 'person' | 'url' | 'place' | 'checklist' | 'done_at' | 'done_by' | 'sorted_by'>>
 
 /** Change a note. The screen updates straight away; if saving fails it goes back. */
 export function useUpdateNote(householdId: string) {

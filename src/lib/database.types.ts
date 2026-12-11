@@ -158,6 +158,12 @@ export type Database = {
         Update: Partial<NoteRow>
         Relationships: []
       }
+      feedback: {
+        Row: FeedbackRow
+        Insert: Partial<FeedbackRow> & { household_id: string; text: string }
+        Update: Partial<FeedbackRow>
+        Relationships: []
+      }
       shopping_items: {
         Row: ShoppingItemRow
         Insert: Partial<ShoppingItemRow> & { household_id: string; name: string }
@@ -234,7 +240,7 @@ export type Database = {
   }
 }
 
-export type NoteKind = 'buy' | 'todo' | 'reminder' | 'gift' | 'money' | 'packing' | 'thought'
+export type NoteKind = 'buy' | 'todo' | 'reminder' | 'gift' | 'money' | 'packing' | 'package' | 'return' | 'thought'
 export type NoteVisibility = 'me' | 'everyone'
 export type NoteSortedBy = 'pending' | 'rules' | 'ai' | 'you'
 export type ChecklistItem = { text: string; done: boolean }
@@ -254,6 +260,10 @@ type NoteRow = {
   event_on: string | null
   amount: number | null
   person: string | null
+  /** A link: tracking page, product, anything (http/https only). */
+  url: string | null
+  /** Where: a return's drop-off, or the store or carrier a package comes from. */
+  place: string | null
   checklist: ChecklistItem[]
   photo_path: string | null
   sorted_by: NoteSortedBy
@@ -261,6 +271,19 @@ type NoteRow = {
   done_by: string | null
   updated_at: string
   created_at: string
+}
+
+export type FeedbackKind = 'bug' | 'idea'
+
+type FeedbackRow = {
+  id: string
+  household_id: string
+  kind: FeedbackKind
+  text: string
+  context: string | null
+  done_at: string | null
+  created_at: string
+  created_by: string | null
 }
 
 type ShoppingItemRow = {
@@ -328,3 +351,4 @@ export type TaskCompletion = Database['public']['Tables']['task_completions']['R
 export type FoodItem = Database['public']['Tables']['food_items']['Row']
 export type Note = Database['public']['Tables']['notes']['Row']
 export type ShoppingItem = Database['public']['Tables']['shopping_items']['Row']
+export type Feedback = Database['public']['Tables']['feedback']['Row']

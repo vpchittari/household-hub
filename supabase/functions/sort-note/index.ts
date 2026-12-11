@@ -31,39 +31,49 @@ Fields:
   buy (things the household needs to buy), todo (a task, including home fixes like a lightbulb),
   reminder (something to remember at a time, e.g. appointments, "period starting soon"),
   gift (a present idea for someone), money (someone owes money or is owed),
-  packing (things to pack for a trip or visit), thought (anything else).
+  packing (things to pack for a trip or visit),
+  package (something ordered that's being delivered: tracking numbers, "arriving Thursday", "out for delivery"),
+  return (something to send or take back to a store, usually by a deadline),
+  thought (anything else).
 - visibility: "everyone" for shared household things (buying household items, home fixes, chores);
   "me" for anything personal: gifts (the partner may be the recipient!), money, health, packing for
-  oneself, private reminders and thoughts. When unsure, choose "me".
-- event_on: the date the thing happens, as YYYY-MM-DD, or null. Work out words like "this weekend"
+  oneself, private reminders and thoughts, returns. Packages are "everyone" (someone should bring them in),
+  unless the package sounds like a present. When unsure, choose "me".
+- event_on: the date the thing happens, as YYYY-MM-DD, or null. For a package, the delivery day; for a
+  return, the last day to return it. Work out words like "this weekend"
   (the coming Saturday), "next month" (the 1st of next month), "Christmas" (Dec 25) from today's date.
 - remind_on: the date a reminder banner should start, YYYY-MM-DD, or null for no banner.
+  For a package, the delivery day (null if unknown). For a return, about 3 days before the deadline.
   Use about a day before for buying or packing for an event, about two weeks before for gifts,
   the day itself for appointments, the 1st for "next month". For a to-do or reminder with no date, use today.
   Plain shopping ("out of tissues"), money and thoughts with no date: null.
 - amount: a money amount as a number, or null.
 - person: who it's about, in the note's own words (e.g. "husband", "friend", "sibling"), or null.
+- place: for a return, where to drop it off (e.g. "Whole Foods", "UPS Store"); for a package, the store
+  or carrier it comes from (e.g. "Amazon", "UPS"). Otherwise null. Use the usual capitalisation.
 - shopping: items to add to the shared shopping list, short names like "Tissues", "Bread". Only for
   visibility "everyone". Never put gifts here. Empty list if none.
 - todos: when the note holds several separate actions, one short line each (including any purchases);
-  otherwise an empty list.`
+  otherwise an empty list. For a package or return: an empty list.
+- For a return, a title like "Return water bottle to Amazon". Ignore links in the note; don't invent any.`
 
 export const RESPONSE_SCHEMA = {
   type: 'OBJECT',
   properties: {
     title: { type: 'STRING' },
     icon: { type: 'STRING' },
-    kind: { type: 'STRING', enum: ['buy', 'todo', 'reminder', 'gift', 'money', 'packing', 'thought'] },
+    kind: { type: 'STRING', enum: ['buy', 'todo', 'reminder', 'gift', 'money', 'packing', 'package', 'return', 'thought'] },
     visibility: { type: 'STRING', enum: ['me', 'everyone'] },
     event_on: { type: 'STRING', nullable: true, description: 'YYYY-MM-DD' },
     remind_on: { type: 'STRING', nullable: true, description: 'YYYY-MM-DD' },
     amount: { type: 'NUMBER', nullable: true },
     person: { type: 'STRING', nullable: true },
+    place: { type: 'STRING', nullable: true },
     shopping: { type: 'ARRAY', items: { type: 'STRING' } },
     todos: { type: 'ARRAY', items: { type: 'STRING' } },
   },
-  required: ['title', 'icon', 'kind', 'visibility', 'event_on', 'remind_on', 'amount', 'person', 'shopping', 'todos'],
-  propertyOrdering: ['title', 'icon', 'kind', 'visibility', 'event_on', 'remind_on', 'amount', 'person', 'shopping', 'todos'],
+  required: ['title', 'icon', 'kind', 'visibility', 'event_on', 'remind_on', 'amount', 'person', 'place', 'shopping', 'todos'],
+  propertyOrdering: ['title', 'icon', 'kind', 'visibility', 'event_on', 'remind_on', 'amount', 'person', 'place', 'shopping', 'todos'],
 }
 
 const CORS = {
