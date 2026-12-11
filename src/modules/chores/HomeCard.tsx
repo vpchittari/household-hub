@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import { useHousehold } from '../../core/household/HouseholdContext'
-import { useTasks } from '../../core/tasks/hooks'
+import { CHORE_AREAS, useTasks } from '../../core/tasks/hooks'
 import { describeStatus, getStatus, sortByPriority } from '../../core/tasks/schedule'
 import { Card } from '../../ui/Card'
 import { ChoreIcon } from './ChoreIcon'
@@ -9,7 +9,7 @@ import { needsDoing, statusColor } from './labels'
 /** On Home: the top 3 suggested chores, each with its little icon. */
 export default function ChoresHomeCard() {
   const { household } = useHousehold()
-  const tasks = useTasks(household.id)
+  const tasks = useTasks(household.id, CHORE_AREAS)
   if (!tasks.isSuccess) return null
 
   const now = new Date()

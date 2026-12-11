@@ -18,7 +18,7 @@ One-time setup for the free accounts the app needs: **Supabase** for the databas
 ## 2. Create the tables
 
 1. In the left sidebar, open **SQL Editor**, then click **New query**.
-2. Run each file in `supabase/migrations/` **in order, oldest first**: open the file in this repo, copy all of it, paste it into a new query, and click **Run**. So far there are eight:
+2. Run each file in `supabase/migrations/` **in order, oldest first**: open the file in this repo, copy all of it, paste it into a new query, and click **Run**. So far there are ten:
    - `20261204000001_households_members_pets.sql` (the tables and security rules)
    - `20261204000002_table_grants.sql` (lets the app reach those tables)
    - `20261205000001_tasks.sql` (chores, added in week 3)
@@ -27,6 +27,8 @@ One-time setup for the free accounts the app needs: **Supabase** for the databas
    - `20261207000002_food_photos_storage.sql` (a private place for food photos)
    - `20261208000001_notes_and_shopping.sql` (notes, the shopping list, and a private place for note photos)
    - `20261211000001_packages_links_feedback.sql` (packages, returns and links on notes; bugs & ideas)
+   - `20261212000001_cat_care.sql` (cat care: ranges like "every 3–4 weeks", medicine, supplies)
+   - `20261213000001_profile_photos.sql` (photos for people and cats, in a private storage bucket)
 3. Each should say "Success. No rows returned". Under **Table Editor** you'll now see `households`, `members` and `pets`.
 
 Every later week that changes the database adds a new numbered file in `supabase/migrations/`. Run each new file once, in order, the same way. (Files from week 4 on can safely be run twice; older ones stop with an "already exists" error, which means they already ran.)

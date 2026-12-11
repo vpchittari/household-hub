@@ -2,7 +2,7 @@
 
 A phone-first web app for running the household: chores, cat care, groceries, recipes and budget. It's built one feature a week.
 
-**Status:** Login, households, the installable Home Screen app, the Chores tab, the Kitchen tab (inventory with photos) the Notes tab (brain dumps sorted into reminders, packages and returns, with a shared shopping list) and Bugs & ideas in Settings are done. Next up: receipt scanning with Gemini and chore history.
+**Status:** Login, households, the installable Home Screen app, the Chores tab, the Kitchen tab (inventory with photos) the Notes tab (brain dumps sorted into reminders, packages and returns, with a shared shopping list) Bugs & ideas in Settings, and the Cats tab (litter, grooming, medicine doses, supplies) are done. Next up: receipt scanning with Gemini and chore history.
 
 ## Start here
 

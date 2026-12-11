@@ -45,6 +45,7 @@ export type Database = {
           display_name: string
           color: string
           avatar: string | null
+          photo_path: string | null
           role: 'adult' | 'child'
           created_at: string
           created_by: string | null
@@ -56,6 +57,7 @@ export type Database = {
           display_name: string
           color?: string
           avatar?: string | null
+          photo_path?: string | null
           role?: 'adult' | 'child'
           created_at?: string
           created_by?: string | null
@@ -78,6 +80,7 @@ export type Database = {
           name: string
           species: string
           avatar: string | null
+          photo_path: string | null
           birthday: string | null
           vet: string | null
           notes: string | null
@@ -90,6 +93,7 @@ export type Database = {
           name: string
           species?: string
           avatar?: string | null
+          photo_path?: string | null
           birthday?: string | null
           vet?: string | null
           notes?: string | null
@@ -117,6 +121,8 @@ export type Database = {
           area?: TaskArea
           interval_value?: number
           interval_unit?: IntervalUnit
+          interval_max?: number | null
+          care?: TaskCare | null
           effort?: number
           est_minutes?: number | null
           time_of_day?: TimeOfDay
@@ -128,6 +134,12 @@ export type Database = {
           created_by?: string | null
         }
         Update: Partial<Database['public']['Tables']['tasks']['Insert']>
+        Relationships: []
+      }
+      pet_supplies: {
+        Row: PetSupplyRow
+        Insert: Partial<PetSupplyRow> & { household_id: string; name: string }
+        Update: Partial<PetSupplyRow>
         Relationships: []
       }
       food_items: {
@@ -322,6 +334,31 @@ type FoodItemRow = {
 export type TaskArea = 'chores' | 'cats' | 'upkeep' | 'meds'
 export type IntervalUnit = 'hours' | 'days' | 'weeks' | 'months' | 'years'
 export type TimeOfDay = 'any' | 'morning' | 'evening'
+export type TaskCare = 'scoop' | 'litter' | 'fountain' | 'plates' | 'feeder' | 'nails' | 'teeth' | 'dose' | 'reorder' | 'other'
+
+type PetSupplyRow = {
+  id: string
+  household_id: string
+  name: string
+  icon: string | null
+  /** What one of them is: 'box', 'bag', 'case'. */
+  unit: string
+  /** e.g. "12 cans". */
+  unit_note: string | null
+  /** How many you have, counting the one in use. */
+  count: number
+  /** Low (time to buy) at this many or fewer. */
+  low_at: number
+  /** Roughly how long one lasts. */
+  lasts_days: number | null
+  /** When the one in use was opened. */
+  opened_at: string | null
+  active: boolean
+  updated_at: string
+  updated_by: string | null
+  created_at: string
+  created_by: string | null
+}
 
 type TaskRow = {
   id: string
@@ -331,6 +368,10 @@ type TaskRow = {
   area: TaskArea
   interval_value: number
   interval_unit: IntervalUnit
+  /** Upper end of "every 3–4 weeks" (same unit), or null for an exact interval. */
+  interval_max: number | null
+  /** What kind of cat care this is (null for ordinary chores). */
+  care: TaskCare | null
   effort: number
   est_minutes: number | null
   time_of_day: TimeOfDay
@@ -352,3 +393,4 @@ export type FoodItem = Database['public']['Tables']['food_items']['Row']
 export type Note = Database['public']['Tables']['notes']['Row']
 export type ShoppingItem = Database['public']['Tables']['shopping_items']['Row']
 export type Feedback = Database['public']['Tables']['feedback']['Row']
+export type PetSupply = Database['public']['Tables']['pet_supplies']['Row']

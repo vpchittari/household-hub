@@ -42,8 +42,10 @@ Supabase: Postgres + row-level security, Auth, Storage, Edge Functions
 | `src/core/tasks/` | Repeating tasks: due dates, priority, data hooks |
 | `src/core/kitchen/` | Kitchen inventory: foods and shelf lives, freshness, restocking, photos, data hooks |
 | `src/core/notes/` | Notes: kinds, dates in plain words, the sorting rules, links and tracking numbers, checking Gemini's answer, data hooks |
+| `src/core/cats/` | Cat care: colours by status, medicine doses and history, supplies, the starter routine, data hooks |
 | `src/core/feedback/` | Bugs & ideas: data hooks, the phone and version for bug reports, the copyable list |
 | `src/modules/home/` | Home tab: greeting, each module's Home banners, then its Home card |
+| `src/modules/cats/` | Cats tab: medicine, care tiles, supplies, set-up, manage, Home banners |
 | `src/modules/notes/` | Notes tab, Quick note, reminder and delivery banners, shopping list |
 | `src/modules/chores/` | Chores tab |
 | `src/modules/kitchen/` | Kitchen tab: places, Just shopped, items with photos |

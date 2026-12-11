@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { Camera } from 'lucide-react'
 import { useHousehold } from '../../core/household/HouseholdContext'
 import {
   useAddPet,
@@ -8,6 +9,7 @@ import {
   useUpdateMember,
   useUpdatePet,
 } from '../../core/household/hooks'
+import { useSetProfilePhoto } from '../../core/household/photos'
 import { signOut } from '../../core/auth/login'
 import { aiSortingOn, setAiSorting } from '../../core/notes/hooks'
 import type { Pet } from '../../lib/database.types'
@@ -18,6 +20,7 @@ import { CatFace, PATTERNS, type PatternKey } from '../../ui/CatFace'
 import { EmojiPicker } from '../../ui/EmojiPicker'
 import { ErrorText } from '../../ui/ErrorText'
 import { MemberChip } from '../../ui/MemberChip'
+import { PhotoPicker } from '../../ui/PhotoPicker'
 import { TextField } from '../../ui/TextField'
 import { FeedbackCard } from './FeedbackCard'
 
@@ -52,11 +55,12 @@ function YouCard() {
     <Card title="You">
       <div className="mb-4 flex items-center gap-3">
         <MemberAvatar member={{ ...member, avatar: avatar ?? null }} size="lg" />
-        <div>
+        <div className="min-w-0">
           <p className="text-lg font-semibold">{member.display_name}</p>
-          <p className="text-sm text-stone-500">Pick your picture</p>
+          <PhotoButtons who={{ table: 'members', id: member.id, photo_path: member.photo_path }} name="your" />
         </div>
       </div>
+      <p className="mb-1 text-sm text-stone-500">{member.photo_path ? 'Or an emoji (shown if you remove the photo)' : 'Or pick an emoji'}</p>
       <EmojiPicker
         label="Your picture"
         choices={MEMBER_AVATAR_CHOICES}
@@ -115,16 +119,53 @@ function PetRow({ pet, householdId }: { pet: Pet; householdId: string }) {
         <PetAvatar pet={{ ...pet, avatar }} size={48} />
         <span className="flex-1 font-semibold">{pet.name}</span>
         <Button type="button" variant="ghost" className="text-sm" onClick={() => setEditing((v) => !v)}>
-          {editing ? 'Done' : 'Change look'}
+          {editing ? 'Done' : 'Change picture'}
         </Button>
       </div>
       {editing && (
-        <div className="mt-2">
+        <div className="mt-2 space-y-2">
+          <PhotoButtons who={{ table: 'pets', id: pet.id, photo_path: pet.photo_path }} name={`${pet.name}'s`} />
+          <p className="text-sm text-stone-500">{pet.photo_path ? 'Or a drawn face (shown if you remove the photo)' : 'Or a drawn face'}</p>
           <CoatPicker value={avatar} onChange={(p) => update.mutate({ id: pet.id, avatar: p })} />
           <ErrorText error={update.error} />
         </div>
       )}
     </li>
+  )
+}
+
+/**
+ * "📷 Add photo" (camera or photo library, like the kitchen), then "Retake"
+ * and "Remove photo". Photos are cropped square and shrunk on the phone.
+ */
+function PhotoButtons({ who, name }: { who: { table: 'members' | 'pets'; id: string; photo_path: string | null }; name: string }) {
+  const { household } = useHousehold()
+  const setPhoto = useSetProfilePhoto(household.id)
+  const has = !!who.photo_path
+  return (
+    <div>
+      <div className="flex flex-wrap items-center gap-2">
+        <PhotoPicker
+          square
+          label={has ? `Retake ${name} photo` : `Add ${name} photo`}
+          onPick={(photo) => setPhoto.mutate({ who, photo })}
+          className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-white px-3 text-sm font-semibold text-stone-800 ring-1 ring-stone-200"
+        >
+          <Camera aria-hidden className="size-4" /> {setPhoto.isPending ? 'Saving…' : has ? 'Retake' : 'Add photo'}
+        </PhotoPicker>
+        {has && (
+          <button
+            type="button"
+            disabled={setPhoto.isPending}
+            onClick={() => setPhoto.mutate({ who, photo: null })}
+            className="min-h-10 px-1 text-sm font-semibold text-rose-700"
+          >
+            Remove photo
+          </button>
+        )}
+      </div>
+      <ErrorText error={setPhoto.error} />
+    </div>
   )
 }
 

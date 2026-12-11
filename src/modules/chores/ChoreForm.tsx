@@ -1,9 +1,9 @@
 import { useState, type FormEvent } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 import { ChevronLeft } from 'lucide-react'
 import { useHousehold } from '../../core/household/HouseholdContext'
 import { useHouseholdMembers } from '../../core/household/hooks'
-import { useArchiveTask, useSaveTask, useTasks, type TaskInput } from '../../core/tasks/hooks'
+import { CHORE_AREAS, useArchiveTask, useSaveTask, useTasks, type TaskInput } from '../../core/tasks/hooks'
 import { CHORE_ICON_CHOICES, guessChoreIcon } from '../../core/tasks/icons'
 import { describeStatus, getStatus } from '../../core/tasks/schedule'
 import type { IntervalUnit, TaskWithStatus, TimeOfDay } from '../../lib/database.types'
@@ -45,11 +45,13 @@ const EMPTY: TaskInput = {
 export function ChoreFormScreen() {
   const { taskId } = useParams()
   const { household } = useHousehold()
-  const tasks = useTasks(household.id)
+  const tasks = useTasks(household.id, CHORE_AREAS)
 
   if (!taskId) return <ChoreForm initial={EMPTY} />
   if (tasks.isPending) return <p className="py-10 text-center text-stone-500">Loading…</p>
   const task = tasks.data?.find((t) => t.id === taskId)
+  // Cat chores have their own editor (kind, range, which cat).
+  if (task?.area === 'cats') return <Navigate to={`/cats/task/${task.id}`} replace />
   if (!task) {
     return (
       <Card title="Chore not found">

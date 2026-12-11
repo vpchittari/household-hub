@@ -106,7 +106,7 @@ export function fieldsFor(sort: NoteSort) {
 }
 
 /** Put a note's "to buy" items on the shared list, skipping ones already there. */
-async function addToShoppingList(householdId: string, names: string[], noteId: string | null) {
+export async function addToShoppingList(householdId: string, names: string[], noteId: string | null) {
   if (!names.length) return
   const { data: open, error } = await supabase.from('shopping_items').select('name').eq('household_id', householdId).is('bought_at', null)
   if (error) throw error

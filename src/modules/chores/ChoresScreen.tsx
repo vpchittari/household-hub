@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { Check, Settings2 } from 'lucide-react'
 import { useHousehold } from '../../core/household/HouseholdContext'
 import { useHouseholdMembers, usePets } from '../../core/household/hooks'
-import { useCompleteTask, useTasks, useUndoCompletion } from '../../core/tasks/hooks'
+import { CHORE_AREAS, useCompleteTask, useTasks, useUndoCompletion } from '../../core/tasks/hooks'
 import { choreIcon } from '../../core/tasks/icons'
 import { describeInterval, describeStatus, getStatus, sortByPriority } from '../../core/tasks/schedule'
 import type { Member, TaskWithStatus } from '../../lib/database.types'
@@ -22,10 +22,12 @@ import { needsDoing, statusColor } from './labels'
  * - Suggested: chores that are due or overdue for how often they should be
  *   done, most overdue first, each with a quick ✓ ("I just did it").
  * - Coming up: everything else.
+ * Cat care chores (scooping, deep cleans, the fountain…) are listed here too,
+ * as well as on the Cats tab.
  */
 export function ChoresScreen() {
   const { member, household } = useHousehold()
-  const tasks = useTasks(household.id)
+  const tasks = useTasks(household.id, CHORE_AREAS)
   const members = useHouseholdMembers(household.id)
   const complete = useCompleteTask(household.id)
   const undo = useUndoCompletion(household.id)
@@ -179,7 +181,7 @@ function ChoreRow({
 }) {
   const status = getStatus(task, now)
   const doneBy = members.find((m) => m.id === task.last_done_by)?.display_name
-  const details = [describeInterval(task.interval_value, task.interval_unit), task.est_minutes ? `${task.est_minutes} min` : null]
+  const details = [describeInterval(task.interval_value, task.interval_unit, task.interval_max), task.est_minutes ? `${task.est_minutes} min` : null]
     .filter(Boolean)
     .join(' · ')
   const doneToday = status.kind === 'done-today'
