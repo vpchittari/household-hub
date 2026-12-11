@@ -183,7 +183,13 @@ export function useSetUpCatCare(householdId: string) {
       if (plan.tasks.length) {
         const { data, error } = await supabase
           .from('tasks')
-          .insert(plan.tasks.map((t) => ({ ...t, household_id: householdId })))
+          // defaultToNull: false, because rows that leave a column out (time_of_day,
+          // show_banner…) must get the column's default, not null. In a multi-row
+          // insert Supabase otherwise sends null for any column some row lacks.
+          .insert(
+            plan.tasks.map((t) => ({ ...t, household_id: householdId })),
+            { defaultToNull: false },
+          )
           .select('id, care')
         if (error) throw error
         const reorder = data.find((t) => t.care === 'reorder')
@@ -193,7 +199,9 @@ export function useSetUpCatCare(householdId: string) {
         }
       }
       if (plan.supplies.length) {
-        const { error } = await supabase.from('pet_supplies').insert(plan.supplies.map((s) => ({ ...s, household_id: householdId, updated_by: memberId })))
+        const { error } = await supabase
+          .from('pet_supplies')
+          .insert(plan.supplies.map((s) => ({ ...s, household_id: householdId, updated_by: memberId })), { defaultToNull: false })
         if (error) throw error
       }
       for (const chore of moved) {

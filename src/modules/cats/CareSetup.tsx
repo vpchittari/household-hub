@@ -13,6 +13,7 @@ import { useTasks } from "../../core/tasks/hooks";
 import { countWord } from "../../core/cats/supplies";
 import { PetAvatar } from "../../ui/Avatars";
 import { Button } from "../../ui/Button";
+import { NumberInput } from "../../ui/NumberField";
 import { Card } from "../../ui/Card";
 import { ErrorText } from "../../ui/ErrorText";
 
@@ -462,38 +463,30 @@ export function Every({
   unit: string;
   onChange: (value: number, max?: number) => void;
 }) {
-  const num = (s: string) => Math.max(1, Math.min(52, Number(s) || 1));
   return (
     <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
       <span>{label}</span>
-      <input
+      <NumberInput
         aria-label={`${label} (from)`}
-        type="number"
-        inputMode="numeric"
         min={1}
         max={52}
         value={value}
-        onChange={(e) =>
-          onChange(
-            num(e.target.value),
-            max === undefined ? undefined : Math.max(num(e.target.value), max),
-          )
+        onChange={(n) =>
+          n !== null &&
+          onChange(n, max === undefined ? undefined : Math.max(n, max))
         }
         className={small}
       />
       {max !== undefined && (
         <>
           <span>to</span>
-          <input
+          <NumberInput
             aria-label={`${label} (to)`}
-            type="number"
-            inputMode="numeric"
-            min={value}
+            min={1}
             max={52}
             value={max}
-            onChange={(e) =>
-              onChange(value, Math.max(value, num(e.target.value)))
-            }
+            onChange={(n) => n !== null && onChange(value, n)}
+            onBlur={() => max < value && onChange(value, value)}
             className={small}
           />
         </>

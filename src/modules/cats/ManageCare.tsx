@@ -14,6 +14,7 @@ import type { IntervalUnit, Pet, TaskCare, TaskWithStatus, TimeOfDay } from '../
 import { ArtIcon } from '../../ui/ArtIcon'
 import { PetAvatar } from '../../ui/Avatars'
 import { Button } from '../../ui/Button'
+import { NumberField, NumberInput } from '../../ui/NumberField'
 import { Card } from '../../ui/Card'
 import { ErrorText } from '../../ui/ErrorText'
 import { SelectField } from '../../ui/SelectField'
@@ -229,11 +230,11 @@ function CareTaskForm({ existing }: { existing?: TaskWithStatus }) {
               <legend className="mb-1 text-sm font-medium text-stone-700">How often</legend>
               <div className="flex flex-wrap items-center gap-2 text-sm">
                 <span>Every</span>
-                <input aria-label="Every (from)" type="number" min={1} max={365} value={form.interval_value ?? 1} onChange={(e) => set('interval_value', Math.max(1, Number(e.target.value) || 1))} className="min-h-10 w-16 rounded-xl border border-stone-300 px-2 text-center text-base" />
+                <NumberInput aria-label="Every (from)" min={1} max={365} value={form.interval_value ?? 1} onChange={(n) => n !== null && set('interval_value', n)} className="min-h-10 w-16 rounded-xl border border-stone-300 px-2 text-center text-base" />
                 {ranged && (
                   <>
                     <span>to</span>
-                    <input aria-label="Every (to)" type="number" min={1} max={365} value={form.interval_max ?? (form.interval_value ?? 1) + 1} onChange={(e) => set('interval_max', Math.max(1, Number(e.target.value) || 1))} className="min-h-10 w-16 rounded-xl border border-stone-300 px-2 text-center text-base" />
+                    <NumberInput aria-label="Every (to)" min={1} max={365} value={form.interval_max ?? (form.interval_value ?? 1) + 1} onChange={(n) => n !== null && set('interval_max', n)} className="min-h-10 w-16 rounded-xl border border-stone-300 px-2 text-center text-base" />
                   </>
                 )}
                 <select aria-label="Unit" value={form.interval_unit} onChange={(e) => set('interval_unit', e.target.value as IntervalUnit)} className="min-h-10 rounded-xl border border-stone-300 bg-white px-2 text-base">
@@ -309,7 +310,6 @@ function SupplyForm({ existing }: { existing?: SupplyInput & { id: string } }) {
     lasts_days: existing?.lasts_days ?? null,
   })
   const set = <K extends keyof SupplyInput>(key: K, value: SupplyInput[K]) => setForm((f) => ({ ...f, [key]: value }))
-  const int = (v: string, min: number, max: number) => Math.max(min, Math.min(max, Number(v) || 0))
 
   return (
     <>
@@ -332,17 +332,9 @@ function SupplyForm({ existing }: { existing?: SupplyInput & { id: string } }) {
             <TextField label="Each holds (optional)" value={form.unit_note ?? ''} maxLength={40} onChange={(e) => set('unit_note', e.target.value || null)} placeholder="e.g. 12 cans" />
           </div>
           <div className="grid grid-cols-3 gap-2">
-            <TextField label="How many now" type="number" inputMode="numeric" min={0} max={999} value={form.count} onChange={(e) => set('count', int(e.target.value, 0, 999))} />
-            <TextField label="Low at" type="number" inputMode="numeric" min={0} max={99} value={form.low_at} onChange={(e) => set('low_at', int(e.target.value, 0, 99))} />
-            <TextField
-              label="One lasts (days)"
-              type="number"
-              inputMode="numeric"
-              min={1}
-              max={365}
-              value={form.lasts_days ?? ''}
-              onChange={(e) => set('lasts_days', e.target.value ? int(e.target.value, 1, 365) : null)}
-            />
+            <NumberField label="How many now" min={0} max={999} value={form.count} onChange={(n) => n !== null && set('count', n)} />
+            <NumberField label="Low at" min={0} max={99} value={form.low_at} onChange={(n) => n !== null && set('low_at', n)} />
+            <NumberField label="One lasts (days)" optional min={1} max={365} value={form.lasts_days} onChange={(n) => set('lasts_days', n)} />
           </div>
           <p className="text-xs text-stone-500">"Low at 1" means it's time to buy when you're on the last one. It goes on the shopping list then.</p>
           <Button type="submit" className="w-full" busy={save.isPending} disabled={!form.name.trim()}>

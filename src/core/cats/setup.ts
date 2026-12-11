@@ -43,6 +43,8 @@ const weekly = (title: string, care: TaskCare, weeks: number, extra: Partial<Tas
   title,
   care,
   area: 'cats',
+  time_of_day: 'any',
+  show_banner: false,
   interval_value: weeks,
   interval_unit: 'weeks',
   effort: 3,
@@ -53,7 +55,7 @@ const weekly = (title: string, care: TaskCare, weeks: number, extra: Partial<Tas
 export function planCareSetup(setup: CareSetup, pets: Pick<Pet, 'id' | 'name'>[]) {
   const tasks: TaskInsert[] = []
   if (setup.scoopDaily) {
-    tasks.push({ title: 'Scoop litter boxes', care: 'scoop', area: 'cats', interval_value: 1, interval_unit: 'days', icon: '🐾', effort: 2 })
+    tasks.push({ title: 'Scoop litter boxes', care: 'scoop', area: 'cats', interval_value: 1, interval_unit: 'days', icon: '🐾', effort: 2, time_of_day: 'any', show_banner: false })
   }
   for (const name of setup.litterBoxes.map((n) => n.trim()).filter(Boolean)) {
     tasks.push(weekly(name, 'litter', setup.litterEvery[0], { interval_max: setup.litterEvery[1] > setup.litterEvery[0] ? setup.litterEvery[1] : null, icon: /auto/i.test(name) ? '🤖' : '🧽', effort: 5 }))
@@ -95,6 +97,7 @@ export function planCareSetup(setup: CareSetup, pets: Pick<Pet, 'id' | 'name'>[]
       icon: '🔁',
       effort: 1,
       show_banner: true,
+      time_of_day: 'any',
     }
     tasks.push(reorder)
   }

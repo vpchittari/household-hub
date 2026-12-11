@@ -2,6 +2,13 @@
 
 One entry per weekly release, newest first.
 
+## 0.7.1: Fixes (2026-12-12)
+
+- **Set up cat care** failed with "null value in column time_of_day" (code 23502). When setup saved all the cat tasks at once, any detail a task didn't mention was sent as empty instead of its default. Fixed for cat tasks, supplies and kitchen items.
+- **Number boxes** (how often, minutes, supply counts) can be cleared and retyped: clearing "1" and typing "2" now gives 2, not 12. A number out of range is corrected when you leave the box.
+
+No database changes.
+
 ## 0.7.0: Cats tab (2026-12-12)
 
 **New**

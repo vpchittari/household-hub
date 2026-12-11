@@ -159,6 +159,15 @@ describe('setting up', () => {
     ])
   })
 
+  it('gives every task the same columns, so a multi-row insert never sends null for a required one', () => {
+    const plan = planCareSetup({ ...DEFAULT_SETUP, groomPetIds: ['p1'], medicine: { ...DEFAULT_SETUP.medicine!, name: 'Gabapentin' } }, pets)
+    for (const t of plan.tasks) {
+      expect(t.time_of_day, t.title).toBeTruthy()
+      expect(typeof t.show_banner, t.title).toBe('boolean')
+      expect(t.effort, t.title).toBeGreaterThan(0)
+    }
+  })
+
   it('skips medicine without a name', () => {
     const plan = planCareSetup(DEFAULT_SETUP, pets)
     expect(plan.tasks.some((t) => t.area === 'meds')).toBe(false)
