@@ -12,6 +12,7 @@ import { Card } from '../../ui/Card'
 import { EmojiPicker } from '../../ui/EmojiPicker'
 import { ErrorText } from '../../ui/ErrorText'
 import { SelectField } from '../../ui/SelectField'
+import { NumberField } from '../../ui/NumberField'
 import { TextField } from '../../ui/TextField'
 import { ChoreIcon } from './ChoreIcon'
 import { effortLabel } from './labels'
@@ -135,15 +136,13 @@ function ChoreForm({ initial, existing }: { initial: TaskInput; existing?: TaskW
             <legend className="mb-1 text-sm font-medium text-stone-700">How often</legend>
             <div className="flex items-end gap-2">
               <span className="pb-3 text-stone-600">Every</span>
-              <TextField
+              <NumberField
                 label="Number"
                 className="w-20 [&_label]:sr-only"
-                type="number"
-                inputMode="numeric"
                 min={1}
                 max={365}
                 value={form.interval_value ?? 1}
-                onChange={(e) => set('interval_value', Math.max(1, Number(e.target.value) || 1))}
+                onChange={(n) => n !== null && set('interval_value', n)}
                 required
               />
               <SelectField
@@ -176,14 +175,13 @@ function ChoreForm({ initial, existing }: { initial: TaskInput; existing?: TaskW
             <p className="mt-1 text-sm text-stone-500">1 = a few seconds, no thought. 10 = exhausting.</p>
           </div>
 
-          <TextField
+          <NumberField
             label="About how many minutes"
-            type="number"
-            inputMode="numeric"
+            optional
             min={1}
             max={1440}
-            value={form.est_minutes ?? ''}
-            onChange={(e) => set('est_minutes', e.target.value ? Number(e.target.value) : null)}
+            value={form.est_minutes ?? null}
+            onChange={(n) => set('est_minutes', n)}
           />
 
           <SelectField

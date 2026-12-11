@@ -40,7 +40,7 @@ export function usePutAway(householdId: string) {
         })),
       )
       if (inserts.length) {
-        const { error } = await supabase.from('food_items').insert(inserts)
+        const { error } = await supabase.from('food_items').insert(inserts, { defaultToNull: false })
         if (error) throw error
       }
 

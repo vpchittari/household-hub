@@ -4,6 +4,7 @@ import { ChevronLeft, Minus, Plus, X } from "lucide-react";
 import { useSetUpCatCare } from "../../core/cats/hooks";
 import {
   DEFAULT_SETUP,
+  isAutomaticBox,
   looksLikeCatCare,
   type CareSetup,
 } from "../../core/cats/setup";
@@ -13,6 +14,7 @@ import { useTasks } from "../../core/tasks/hooks";
 import { countWord } from "../../core/cats/supplies";
 import { PetAvatar } from "../../ui/Avatars";
 import { Button } from "../../ui/Button";
+import { NumberInput } from "../../ui/NumberField";
 import { Card } from "../../ui/Card";
 import { ErrorText } from "../../ui/ErrorText";
 
@@ -51,11 +53,18 @@ export function CareSetupScreen() {
       : DEFAULT_SETUP,
   );
   const [hasMedicine, setHasMedicine] = useState(true);
-  const [groomIds, setGroomIds] = useState<string[] | null>(null);
+  // Which cats get nails / teeth. Null until changed = every cat.
+  const [nailIds, setNailIds] = useState<string[] | null>(null);
+  const [teethIds, setTeethIds] = useState<string[] | null>(null);
   const [skipMove, setSkipMove] = useState<string[]>([]);
 
   const petList = pets.data ?? [];
-  const groomPetIds = groomIds ?? petList.map((p) => p.id);
+  const nailsPetIds = nailIds ?? petList.map((p) => p.id);
+  const teethPetIds = teethIds ?? petList.map((p) => p.id);
+  const toggleIn = (list: string[], id: string) =>
+    list.includes(id) ? list.filter((x) => x !== id) : [...list, id];
+  const hasAutoBox = s.litterBoxes.some(isAutomaticBox);
+  const regularBoxes = s.litterBoxes.filter((n) => !isAutomaticBox(n)).length;
   const catChores = onlyMedicine
     ? []
     : (chores.data ?? []).filter((c) =>
@@ -79,7 +88,8 @@ export function CareSetupScreen() {
       {
         setup: {
           ...s,
-          groomPetIds,
+          nailsPetIds,
+          teethPetIds,
           medicine: hasMedicine ? { ...med, petId: medPetId } : null,
         },
         pets: petList,
@@ -118,7 +128,8 @@ export function CareSetupScreen() {
                 onChange={(e) => set({ scoopDaily: e.target.checked })}
                 className="size-5 accent-brand-700"
               />
-              Scoop every day (all boxes at once)
+              Scoop every day (all at once
+              {hasAutoBox ? "; the automatic box cleans itself" : ""})
             </label>
             <p className="mb-1 text-sm font-medium text-stone-700">
               Boxes to deep clean
@@ -161,13 +172,26 @@ export function CareSetupScreen() {
             >
               + Add a box
             </button>
-            <Every
-              label="Deep clean every"
-              value={s.litterEvery[0]}
-              max={s.litterEvery[1]}
-              onChange={(a, b) => set({ litterEvery: [a, b ?? a] })}
-              unit="weeks"
-            />
+            {regularBoxes > 0 && (
+              <Every
+                label={hasAutoBox ? "Regular boxes: deep clean every" : "Deep clean every"}
+                value={s.litterEvery[0]}
+                max={s.litterEvery[1]}
+                onChange={(a, b) => set({ litterEvery: [a, b ?? a] })}
+                unit="weeks"
+              />
+            )}
+            {hasAutoBox && (
+              <Every
+                label="🤖 Automatic box: deep clean every"
+                value={s.autoLitterMonths}
+                onChange={(a) => set({ autoLitterMonths: a })}
+                unit={s.autoLitterMonths === 1 ? "month" : "months"}
+              />
+            )}
+            <p className="mt-2 text-xs text-stone-500">
+              A box with "automatic" in its name gets its own monthly deep clean.
+            </p>
           </Card>
 
           <Card title="💧 Water, plates & feeder">
@@ -234,6 +258,13 @@ export function CareSetupScreen() {
                     onChange={(a) => set({ nailsWeeks: a })}
                     unit="weeks"
                   />
+                  <p className="mt-2 mb-1 text-sm text-stone-600">For:</p>
+                  <PetChips
+                    label="Nail trim"
+                    pets={petList}
+                    selected={nailsPetIds}
+                    onToggle={(id) => setNailIds(toggleIn(nailsPetIds, id))}
+                  />
                 </Toggle>
                 <Toggle
                   label="🪥 Brush teeth"
@@ -246,21 +277,16 @@ export function CareSetupScreen() {
                     onChange={(a) => set({ teethWeeks: a })}
                     unit="weeks"
                   />
+                  <p className="mt-2 mb-1 text-sm text-stone-600">
+                    For (untick a cat with no teeth):
+                  </p>
+                  <PetChips
+                    label="Brush teeth"
+                    pets={petList}
+                    selected={teethPetIds}
+                    onToggle={(id) => setTeethIds(toggleIn(teethPetIds, id))}
+                  />
                 </Toggle>
-                <p className="mt-3 mb-1 text-sm font-medium text-stone-700">
-                  Tracked for each cat:
-                </p>
-                <PetChips
-                  pets={petList}
-                  selected={groomPetIds}
-                  onToggle={(id) =>
-                    setGroomIds(
-                      groomPetIds.includes(id)
-                        ? groomPetIds.filter((x) => x !== id)
-                        : [...groomPetIds, id],
-                    )
-                  }
-                />
               </>
             )}
           </Card>
@@ -462,38 +488,30 @@ export function Every({
   unit: string;
   onChange: (value: number, max?: number) => void;
 }) {
-  const num = (s: string) => Math.max(1, Math.min(52, Number(s) || 1));
   return (
     <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
       <span>{label}</span>
-      <input
+      <NumberInput
         aria-label={`${label} (from)`}
-        type="number"
-        inputMode="numeric"
         min={1}
         max={52}
         value={value}
-        onChange={(e) =>
-          onChange(
-            num(e.target.value),
-            max === undefined ? undefined : Math.max(num(e.target.value), max),
-          )
+        onChange={(n) =>
+          n !== null &&
+          onChange(n, max === undefined ? undefined : Math.max(n, max))
         }
         className={small}
       />
       {max !== undefined && (
         <>
           <span>to</span>
-          <input
+          <NumberInput
             aria-label={`${label} (to)`}
-            type="number"
-            inputMode="numeric"
-            min={value}
+            min={1}
             max={52}
             value={max}
-            onChange={(e) =>
-              onChange(value, Math.max(value, num(e.target.value)))
-            }
+            onChange={(n) => n !== null && onChange(value, n)}
+            onBlur={() => max < value && onChange(value, value)}
             className={small}
           />
         </>
@@ -544,8 +562,10 @@ function PetChips({
   pets,
   selected,
   onToggle,
+  label,
 }: {
-  pets: { id: string; name: string; avatar: string | null }[];
+  label?: string;
+  pets: { id: string; name: string; avatar: string | null; photo_path?: string | null }[];
   selected: string[];
   onToggle: (id: string) => void;
 }) {
@@ -556,6 +576,7 @@ function PetChips({
           key={p.id}
           type="button"
           aria-pressed={selected.includes(p.id)}
+          aria-label={label ? `${label}: ${p.name}` : p.name}
           onClick={() => onToggle(p.id)}
           className={`inline-flex min-h-10 items-center gap-2 rounded-full pr-3 pl-1 text-sm font-semibold ring-1 ${
             selected.includes(p.id)
