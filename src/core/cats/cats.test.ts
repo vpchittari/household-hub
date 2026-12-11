@@ -127,7 +127,7 @@ describe('setting up', () => {
     { id: 'p2', name: 'Biscuit' },
   ]
   it("turns this household's routine into tasks and supplies", () => {
-    const plan = planCareSetup({ ...DEFAULT_SETUP, groomPetIds: ['p1', 'p2'], medicine: { ...DEFAULT_SETUP.medicine!, petId: 'p1', name: 'Gabapentin' } }, pets)
+    const plan = planCareSetup({ ...DEFAULT_SETUP, nailsPetIds: ['p1', 'p2'], teethPetIds: ['p1'], medicine: { ...DEFAULT_SETUP.medicine!, petId: 'p1', name: 'Gabapentin' } }, pets)
     const titles = plan.tasks.map((t) => t.title)
     expect(titles).toEqual([
       'Scoop litter boxes',
@@ -140,14 +140,14 @@ describe('setting up', () => {
       'Nail trim · Mochi',
       'Brush teeth · Mochi',
       'Nail trim · Biscuit',
-      'Brush teeth · Biscuit',
       'Gabapentin',
       'Gabapentin',
       'Reorder Gabapentin',
     ])
     expect(plan.tasks[0]).toMatchObject({ care: 'scoop', interval_value: 1, interval_unit: 'days', area: 'cats' })
     expect(plan.tasks[1]).toMatchObject({ care: 'litter', interval_value: 3, interval_max: 4, interval_unit: 'weeks', area: 'cats' })
-    expect(plan.tasks[3].icon).toBe('🤖')
+    expect(plan.tasks[3]).toMatchObject({ title: 'Automatic litter box', icon: '🤖', interval_value: 1, interval_unit: 'months', interval_max: null })
+    expect(plan.tasks.some((t) => t.title === 'Brush teeth · Biscuit')).toBe(false) // Biscuit has no teeth
     expect(plan.tasks.find((t) => t.care === 'feeder')).toMatchObject({ interval_value: 1, interval_unit: 'weeks', area: 'cats' })
     expect(plan.tasks.filter((t) => t.care === 'dose').map((t) => t.time_of_day)).toEqual(['morning', 'evening'])
     expect(plan.tasks.at(-1)).toMatchObject({ care: 'reorder', area: 'meds', interval_value: 2, interval_max: 3, pet_id: 'p1' })
@@ -160,7 +160,7 @@ describe('setting up', () => {
   })
 
   it('gives every task the same columns, so a multi-row insert never sends null for a required one', () => {
-    const plan = planCareSetup({ ...DEFAULT_SETUP, groomPetIds: ['p1'], medicine: { ...DEFAULT_SETUP.medicine!, name: 'Gabapentin' } }, pets)
+    const plan = planCareSetup({ ...DEFAULT_SETUP, nailsPetIds: ['p1'], teethPetIds: ['p1'], medicine: { ...DEFAULT_SETUP.medicine!, name: 'Gabapentin' } }, pets)
     for (const t of plan.tasks) {
       expect(t.time_of_day, t.title).toBeTruthy()
       expect(typeof t.show_banner, t.title).toBe('boolean')

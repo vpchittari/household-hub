@@ -21,11 +21,11 @@ Shared pieces: `MedicineCard.tsx` (doses, the week's history, reorder), `ScoopCa
 
 **Medicine:** today's morning and evening doses, each showing the time and who gave it. A dose already given can't be given twice: tapping it says so (with Undo if it was a mistake). Doses are due from 6 am and 5 pm, and late after 11 am and 10 pm. Below that, the last 7 days: each person's picture for a dose given, ✕ for a missed one. **Time to order more** only appears once the last order is 14 days old (the short end of "every 2–3 weeks"); **Ordered** logs the new one and hides it again.
 
-**Scooping:** one daily task for all the boxes. Today shows who scooped and when (tap for "Scooped again" or Undo); below, the last 7 days with each person's picture (×2 when scooped twice). Tap an empty day to log it late.
+**Scooping:** one daily task for all the boxes (not the automatic one, which cleans itself; it only gets a monthly deep clean). Today shows who scooped and when (tap for "Scooped again" or Undo); below, the last 7 days with each person's picture (×2 when scooped twice). Tap an empty day to log it late.
 
 **Litter boxes / Water, plates & feeder / Grooming:** one row each (grooming rows show the cat's picture on the corner). Tap, pick who and when (default: you, just now), Done. Undo appears for a few seconds.
 
-**Grooming, cat by cat** (Manage): Nails and Teeth chips for each cat. Off hides the task (history kept); on brings it back.
+**Grooming, cat by cat:** in set up, Nail trim and Brush teeth each list the cats they're for; later, Manage has Nails and Teeth chips for each cat. Off hides the task (history kept); on brings it back.
 
 **Supplies:** how many boxes, bags or cases you have, counting the one in use. **Opened a new one** counts down; on the last one it turns orange and goes on the shared shopping list. **Bought more** adds some and ticks it off the list.
 

@@ -4,6 +4,7 @@ import { Settings2 } from 'lucide-react'
 import { careArt } from '../../core/cats/art'
 import { byCareOrder, CARE } from '../../core/cats/care'
 import { useCatCare, useRecentLogs, useSupplies } from '../../core/cats/hooks'
+import { isAutomaticBox } from '../../core/cats/setup'
 import { useHousehold } from '../../core/household/HouseholdContext'
 import { useHouseholdMembers, usePets } from '../../core/household/hooks'
 import { useUndoCompletion } from '../../core/tasks/hooks'
@@ -57,7 +58,7 @@ export function CatsScreen() {
   const nothingYet = tasks.length === 0 && (supplies.data ?? []).length === 0
   if (nothingYet) return <Welcome />
 
-  const litterEvery = sharedInterval(litter)
+  const litterSubtitle = litterHeading(litter)
 
   return (
     <>
@@ -85,7 +86,7 @@ export function CatsScreen() {
         <ScoopCard key={t.id} task={t} members={memberList} logs={logs.data ?? []} now={now} onLogged={onLogged} />
       ))}
 
-      <CareList title="🧽 Litter boxes" subtitle={litterEvery ? `Deep clean ${litterEvery.toLowerCase()}` : undefined} tasks={litter} now={now} onTap={setLogging} />
+      <CareList title="🧽 Litter boxes" subtitle={litterSubtitle} tasks={litter} now={now} onTap={setLogging} />
       <CareList title="💧 Water, plates & feeder" tasks={feeding} now={now} onTap={setLogging} />
       <CareList title="✂️ Grooming" subtitle={sharedInterval(grooming) ?? undefined} tasks={grooming} pets={pets.data ?? []} now={now} onTap={setLogging} />
       <CareList title="🐾 Other" tasks={other} now={now} onTap={setLogging} />
@@ -135,6 +136,14 @@ function sharedInterval(tasks: TaskWithStatus[]): string | null {
   const [first] = tasks
   const same = tasks.every((t) => t.interval_value === first.interval_value && t.interval_max === first.interval_max && t.interval_unit === first.interval_unit)
   return same ? describeInterval(first.interval_value, first.interval_unit, first.interval_max) : null
+}
+
+/** "Deep clean every 3–4 weeks · automatic every month" (the self-cleaning box has its own schedule). */
+function litterHeading(boxes: TaskWithStatus[]): string | undefined {
+  const regular = sharedInterval(boxes.filter((b) => !isAutomaticBox(b.title)))
+  const auto = sharedInterval(boxes.filter((b) => isAutomaticBox(b.title)))
+  const parts = [regular && `Deep clean ${regular.toLowerCase()}`, auto && `${regular ? 'automatic' : 'Automatic: deep clean'} ${auto.toLowerCase()}`].filter(Boolean)
+  return parts.length ? parts.join(' · ') : undefined
 }
 
 function Section({ title, subtitle, children }: { title: string; subtitle?: string; children: ReactNode }) {

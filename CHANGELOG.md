@@ -5,6 +5,8 @@ One entry per weekly release, newest first.
 ## 0.7.1: Fixes (2026-12-12)
 
 - **Set up cat care** failed with "null value in column time_of_day" (code 23502). When setup saved all the cat tasks at once, any detail a task didn't mention was sent as empty instead of its default. Fixed for cat tasks, supplies and kitchen items.
+- **Automatic litter box:** it cleans itself, so it's left out of daily scooping and gets its own deep clean, **every month** (changeable in set up and Manage). The Cats tab says "Deep clean every 3–4 weeks · automatic every month".
+- **Grooming cat by cat in set up:** nail trims and tooth brushing each have their own list of cats, so a cat with no teeth can be left out of brushing while still getting her nails done. (Manage → "Grooming, cat by cat" does the same later.)
 - **Number boxes** (how often, minutes, supply counts) can be cleared and retyped: clearing "1" and typing "2" now gives 2, not 12. A number out of range is corrected when you leave the box.
 
 No database changes.

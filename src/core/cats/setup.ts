@@ -5,18 +5,21 @@ type SupplyInsert = Omit<Database['public']['Tables']['pet_supplies']['Insert'],
 
 /** What the "Set up cat care" form asks for. Defaults are this household's routine. */
 export type CareSetup = {
-  /** One daily "Scoop litter boxes" task (the boxes are scooped together). */
+  /** One daily "Scoop litter boxes" task (the boxes are scooped together; an automatic box isn't scooped). */
   scoopDaily: boolean
   litterBoxes: string[]
-  /** Deep clean every `litterEvery[0]`–`litterEvery[1]` weeks. */
+  /** Regular boxes: deep clean every `litterEvery[0]`–`litterEvery[1]` weeks. */
   litterEvery: [number, number]
+  /** Automatic (self-cleaning) boxes, any with "auto" in the name: deep clean every this many months. */
+  autoLitterMonths: number
   fountainWeeks: number | null
   platesWeeks: number | null
   feederWeeks: number | null
   nailsWeeks: number | null
   teethWeeks: number | null
-  /** Pets to track grooming for, one by one. */
-  groomPetIds: string[]
+  /** Which cats get nail trims, and which get tooth brushing (a cat with no teeth doesn't). */
+  nailsPetIds: string[]
+  teethPetIds: string[]
   supplies: { name: string; icon: string; unit: string; unit_note: string | null; count: number; lasts_days: number | null }[]
   medicine: { petId: string | null; name: string; morning: boolean; evening: boolean; reorderWeeks: [number, number]; orderedToday: boolean } | null
 }
@@ -25,12 +28,14 @@ export const DEFAULT_SETUP: CareSetup = {
   scoopDaily: true,
   litterBoxes: ['Gray litter box', 'Pink litter box', 'Automatic litter box'],
   litterEvery: [3, 4],
+  autoLitterMonths: 1,
   fountainWeeks: 2,
   platesWeeks: 1,
   feederWeeks: 1,
   nailsWeeks: 2,
   teethWeeks: 2,
-  groomPetIds: [],
+  nailsPetIds: [],
+  teethPetIds: [],
   supplies: [
     { name: 'Cat litter', icon: '🪣', unit: 'box', unit_note: null, count: 4, lasts_days: 30 },
     { name: 'Dry cat food', icon: '🥣', unit: 'bag', unit_note: null, count: 4, lasts_days: null },
@@ -58,14 +63,18 @@ export function planCareSetup(setup: CareSetup, pets: Pick<Pet, 'id' | 'name'>[]
     tasks.push({ title: 'Scoop litter boxes', care: 'scoop', area: 'cats', interval_value: 1, interval_unit: 'days', icon: '🐾', effort: 2, time_of_day: 'any', show_banner: false })
   }
   for (const name of setup.litterBoxes.map((n) => n.trim()).filter(Boolean)) {
-    tasks.push(weekly(name, 'litter', setup.litterEvery[0], { interval_max: setup.litterEvery[1] > setup.litterEvery[0] ? setup.litterEvery[1] : null, icon: /auto/i.test(name) ? '🤖' : '🧽', effort: 5 }))
+    tasks.push(
+      isAutomaticBox(name)
+        ? weekly(name, 'litter', setup.autoLitterMonths, { interval_unit: 'months', interval_max: null, icon: '🤖', effort: 5 })
+        : weekly(name, 'litter', setup.litterEvery[0], { interval_max: setup.litterEvery[1] > setup.litterEvery[0] ? setup.litterEvery[1] : null, icon: '🧽', effort: 5 }),
+    )
   }
   if (setup.fountainWeeks) tasks.push(weekly('Water fountain deep clean', 'fountain', setup.fountainWeeks, { icon: '⛲' }))
   if (setup.platesWeeks) tasks.push(weekly('Clean cat plates', 'plates', setup.platesWeeks, { icon: '🍽️', effort: 2 }))
   if (setup.feederWeeks) tasks.push(weekly('Refill automatic feeder', 'feeder', setup.feederWeeks, { icon: '🥣', effort: 1 }))
-  for (const pet of pets.filter((p) => setup.groomPetIds.includes(p.id))) {
-    if (setup.nailsWeeks) tasks.push(weekly(`Nail trim · ${pet.name}`, 'nails', setup.nailsWeeks, { pet_id: pet.id, icon: '✂️' }))
-    if (setup.teethWeeks) tasks.push(weekly(`Brush teeth · ${pet.name}`, 'teeth', setup.teethWeeks, { pet_id: pet.id, icon: '🪥' }))
+  for (const pet of pets) {
+    if (setup.nailsWeeks && setup.nailsPetIds.includes(pet.id)) tasks.push(weekly(`Nail trim · ${pet.name}`, 'nails', setup.nailsWeeks, { pet_id: pet.id, icon: '✂️' }))
+    if (setup.teethWeeks && setup.teethPetIds.includes(pet.id)) tasks.push(weekly(`Brush teeth · ${pet.name}`, 'teeth', setup.teethWeeks, { pet_id: pet.id, icon: '🪥' }))
   }
 
   let reorder: TaskInsert | null = null
@@ -108,6 +117,9 @@ export function planCareSetup(setup: CareSetup, pets: Pick<Pet, 'id' | 'name'>[]
 
   return { tasks, supplies, logReorderNow: !!reorder && !!med?.orderedToday }
 }
+
+/** A self-cleaning box ("Automatic litter box", "Litter-Robot"): no daily scooping, a monthly deep clean. */
+export const isAutomaticBox = (name: string) => /auto|robot/i.test(name)
 
 /** Chores that look like cat care ("Clean pink litter box"), to offer showing them on the Cats tab too. */
 export function looksLikeCatCare(title: string, petNames: string[] = []): boolean {
