@@ -17,7 +17,18 @@ export const taskKeys = {
 
 export type TaskInput = Pick<
   Database['public']['Tables']['tasks']['Insert'],
-  'title' | 'icon' | 'interval_value' | 'interval_unit' | 'effort' | 'est_minutes' | 'time_of_day' | 'show_banner' | 'notes'
+  | 'title'
+  | 'icon'
+  | 'interval_value'
+  | 'interval_unit'
+  | 'effort'
+  | 'est_minutes'
+  | 'time_of_day'
+  | 'show_banner'
+  | 'notes'
+  | 'interval_max'
+  | 'care'
+  | 'pet_id'
 >
 
 /** Active tasks in an area, each with when it was last done and by whom. */

@@ -2,6 +2,21 @@
 
 One entry per weekly release, newest first.
 
+## 0.7.0: Cats tab (2026-12-12)
+
+**New**
+- **Cats tab** 🐾 with a colour for everything: ✨ green good, ⏳ yellow soon, ⚠️ orange due, ❗ red overdue, grey not logged yet. The top says what needs attention.
+- **Litter boxes:** each box tracked for deep cleans every 3–4 weeks (orange during the 4th week, red after).
+- **Water fountain** every 2 weeks, **cat plates** weekly, **nails** and **teeth** every 2 weeks for each cat.
+- **Medicine:** today's morning and evening doses with the time and who gave them, so nobody doubles up; the last 7 days at a glance; and **Reorder** ("reorder in 14–21 days"), orange when it's time.
+- **Supplies:** litter boxes, dry food bags, wet food cases. **Opened a new one** counts down; the last one turns orange and goes on the shopping list. **Bought more** adds them back and ticks it off the list.
+- **Home:** a banner for each dose that's due (one tap: ✓ Given), and a "Cats need" banner for anything else.
+- **Set up** is filled in with your routine (3 litter boxes, 4 boxes of litter, 4 bags of dry food, 6 cases of wet food, medicine twice a day). Cat chores from the Chores tab can move over, history included. Everything can be changed under **Manage**.
+
+**Database:** run `supabase/migrations/20261212000001_cat_care.sql` (safe to run twice).
+
+**Behind the scenes:** 137 tests, including the 3–4 week window, dose states and history, supplies, and the set-up plan.
+
 ## 0.6.0: Packages, returns, links, bugs & ideas (2026-12-11)
 
 **New**

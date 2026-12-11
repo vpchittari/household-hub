@@ -86,3 +86,28 @@ describe('describe…', () => {
     expect(describeStatus({ kind: 'never' })).toBe('Not done yet')
   })
 })
+
+describe('ranges ("every 3–4 weeks")', () => {
+  const NOW = new Date(2026, 11, 12, 10, 0)
+  const doneDaysAgo = (days: number) => ({
+    interval_value: 3,
+    interval_max: 4,
+    interval_unit: 'weeks' as const,
+    last_done_at: new Date(2026, 11, 12 - days, 9, 0).toISOString(),
+  })
+
+  it('is fine before 3 weeks, due during the 4th week, overdue after', () => {
+    expect(getStatus(doneDaysAgo(10), NOW)).toEqual({ kind: 'upcoming', in: 11, unit: 'days' })
+    expect(getStatus(doneDaysAgo(21), NOW)).toEqual({ kind: 'due', left: 7 })
+    expect(getStatus(doneDaysAgo(27), NOW)).toEqual({ kind: 'due', left: 1 })
+    expect(getStatus(doneDaysAgo(28), NOW)).toEqual({ kind: 'due', left: 0 })
+    expect(getStatus(doneDaysAgo(30), NOW)).toEqual({ kind: 'overdue', by: 2, unit: 'days' })
+  })
+
+  it('reads naturally', () => {
+    expect(describeInterval(3, 'weeks', 4)).toBe('Every 3–4 weeks')
+    expect(describeInterval(2, 'weeks', null)).toBe('Every 2 weeks')
+    expect(describeStatus({ kind: 'due', left: 5 })).toBe('Due · 5 days left')
+    expect(describeStatus({ kind: 'due', left: 0 })).toBe('Due today')
+  })
+})

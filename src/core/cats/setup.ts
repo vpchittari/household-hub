@@ -1,0 +1,115 @@
+import type { Database, Pet, TaskCare } from '../../lib/database.types'
+
+type TaskInsert = Omit<Database['public']['Tables']['tasks']['Insert'], 'household_id'>
+type SupplyInsert = Omit<Database['public']['Tables']['pet_supplies']['Insert'], 'household_id'>
+
+/** What the "Set up cat care" form asks for. Defaults are this household's routine. */
+export type CareSetup = {
+  litterBoxes: string[]
+  /** Deep clean every `litterEvery[0]`–`litterEvery[1]` weeks. */
+  litterEvery: [number, number]
+  fountainWeeks: number | null
+  platesWeeks: number | null
+  nailsWeeks: number | null
+  teethWeeks: number | null
+  /** Pets to track grooming for, one by one. */
+  groomPetIds: string[]
+  supplies: { name: string; icon: string; unit: string; unit_note: string | null; count: number; lasts_days: number | null }[]
+  medicine: { petId: string | null; name: string; morning: boolean; evening: boolean; reorderWeeks: [number, number]; orderedToday: boolean } | null
+}
+
+export const DEFAULT_SETUP: CareSetup = {
+  litterBoxes: ['Metal box 1', 'Metal box 2', 'Automatic box'],
+  litterEvery: [3, 4],
+  fountainWeeks: 2,
+  platesWeeks: 1,
+  nailsWeeks: 2,
+  teethWeeks: 2,
+  groomPetIds: [],
+  supplies: [
+    { name: 'Cat litter', icon: '🪣', unit: 'box', unit_note: null, count: 4, lasts_days: 30 },
+    { name: 'Dry cat food', icon: '🥣', unit: 'bag', unit_note: null, count: 4, lasts_days: null },
+    { name: 'Wet cat food', icon: '🥫', unit: 'case', unit_note: '12 cans', count: 6, lasts_days: null },
+  ],
+  medicine: { petId: null, name: '', morning: true, evening: true, reorderWeeks: [2, 3], orderedToday: true },
+}
+
+const weekly = (title: string, care: TaskCare, weeks: number, extra: Partial<TaskInsert> = {}): TaskInsert => ({
+  title,
+  care,
+  area: 'cats',
+  interval_value: weeks,
+  interval_unit: 'weeks',
+  effort: 3,
+  ...extra,
+})
+
+/** The tasks and supplies to create, from the form. `reorder` is the reorder task, if "ordered today" should log it. */
+export function planCareSetup(setup: CareSetup, pets: Pick<Pet, 'id' | 'name'>[]) {
+  const tasks: TaskInsert[] = []
+  for (const name of setup.litterBoxes.map((n) => n.trim()).filter(Boolean)) {
+    tasks.push(weekly(name, 'litter', setup.litterEvery[0], { interval_max: setup.litterEvery[1] > setup.litterEvery[0] ? setup.litterEvery[1] : null, icon: /auto/i.test(name) ? '🤖' : '🧹', effort: 5 }))
+  }
+  if (setup.fountainWeeks) tasks.push(weekly('Water fountain deep clean', 'fountain', setup.fountainWeeks, { icon: '⛲' }))
+  if (setup.platesWeeks) tasks.push(weekly('Clean cat plates', 'plates', setup.platesWeeks, { icon: '🍽️', effort: 2 }))
+  for (const pet of pets.filter((p) => setup.groomPetIds.includes(p.id))) {
+    if (setup.nailsWeeks) tasks.push(weekly(`Nail trim · ${pet.name}`, 'nails', setup.nailsWeeks, { pet_id: pet.id, icon: '✂️' }))
+    if (setup.teethWeeks) tasks.push(weekly(`Brush teeth · ${pet.name}`, 'teeth', setup.teethWeeks, { pet_id: pet.id, icon: '🪥' }))
+  }
+
+  let reorder: TaskInsert | null = null
+  const med = setup.medicine
+  if (med && med.name.trim()) {
+    const name = med.name.trim()
+    const dose = (time: 'morning' | 'evening'): TaskInsert => ({
+      title: name,
+      care: 'dose',
+      area: 'meds',
+      interval_value: 1,
+      interval_unit: 'days',
+      time_of_day: time,
+      pet_id: med.petId,
+      icon: '💊',
+      effort: 1,
+      show_banner: true,
+    })
+    if (med.morning) tasks.push(dose('morning'))
+    if (med.evening) tasks.push(dose('evening'))
+    reorder = {
+      title: `Reorder ${name}`,
+      care: 'reorder',
+      area: 'meds',
+      interval_value: med.reorderWeeks[0],
+      interval_max: med.reorderWeeks[1] > med.reorderWeeks[0] ? med.reorderWeeks[1] : null,
+      interval_unit: 'weeks',
+      pet_id: med.petId,
+      icon: '🔁',
+      effort: 1,
+      show_banner: true,
+    }
+    tasks.push(reorder)
+  }
+
+  const supplies: SupplyInsert[] = setup.supplies
+    .filter((s) => s.name.trim())
+    .map((s) => ({ name: s.name.trim(), icon: s.icon, unit: s.unit, unit_note: s.unit_note, count: s.count, low_at: 1, lasts_days: s.lasts_days, opened_at: new Date().toISOString() }))
+
+  return { tasks, supplies, logReorderNow: !!reorder && !!med?.orderedToday }
+}
+
+/** Chores that look like cat care ("Clean pink litter box"), to offer moving them to the Cats tab. */
+export function looksLikeCatCare(title: string, petNames: string[] = []): boolean {
+  if (/\b(litter|cats?|kitty|kitten|fountain|nails?|teeth|tooth|kibble|catnip|scratch(er|ing)?|cat food|food bowls?|water bowls?|cat plates?)\b/i.test(title)) return true
+  return petNames.some((n) => n && new RegExp(`\\b${n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i').test(title))
+}
+
+/** Which kind of cat care a moved chore is. */
+export function guessCare(title: string): TaskCare {
+  const t = title.toLowerCase()
+  if (/litter/.test(t)) return 'litter'
+  if (/fountain|water bowl/.test(t)) return 'fountain'
+  if (/plate|bowl|dish/.test(t)) return 'plates'
+  if (/nail|claw/.test(t)) return 'nails'
+  if (/teeth|tooth/.test(t)) return 'teeth'
+  return 'other'
+}

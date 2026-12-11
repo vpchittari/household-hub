@@ -27,6 +27,8 @@ export type IntervalUnit = 'hours' | 'days' | 'weeks' | 'months' | 'years'
 export type Schedulable = {
   interval_value: number
   interval_unit: IntervalUnit
+  /** "Every 3–4 weeks": due from 3 (interval_value), overdue after 4 (this). */
+  interval_max?: number | null
   /** ISO timestamp of the latest completion, or null if never done. */
   last_done_at: string | null
 }
@@ -34,7 +36,8 @@ export type Schedulable = {
 export type TaskStatus =
   | { kind: 'never' }
   | { kind: 'overdue'; by: number; unit: 'days' | 'hours' }
-  | { kind: 'due' }
+  /** `left`: for a range ("every 3–4 weeks"), days until it's overdue. */
+  | { kind: 'due'; left?: number }
   | { kind: 'done-today' }
   | { kind: 'upcoming'; in: number; unit: 'days' | 'hours' }
 
@@ -70,6 +73,11 @@ export function getStatus(task: Schedulable, now: Date): TaskStatus {
   if (daysUntilDue > 0) {
     return isSameDay(last, now) ? { kind: 'done-today' } : { kind: 'upcoming', in: daysUntilDue, unit: 'days' }
   }
+  if (task.interval_max && task.interval_max > task.interval_value) {
+    // A range: due for the whole window, overdue only once it's past.
+    const daysLeft = differenceInCalendarDays(nextDue(last, task.interval_max, task.interval_unit), now)
+    return daysLeft >= 0 ? { kind: 'due', left: daysLeft } : { kind: 'overdue', by: -daysLeft, unit: 'days' }
+  }
   if (daysUntilDue === 0) return { kind: 'due' }
   return { kind: 'overdue', by: -daysUntilDue, unit: 'days' }
 }
@@ -98,8 +106,9 @@ export function sortByPriority<T extends Schedulable & { effort: number; title: 
     .map((x) => x.task)
 }
 
-/** "Every day", "Every 2 weeks", "Every 4 hours". */
-export function describeInterval(value: number, unit: IntervalUnit): string {
+/** "Every day", "Every 2 weeks", "Every 3–4 weeks", "Every 4 hours". */
+export function describeInterval(value: number, unit: IntervalUnit, max?: number | null): string {
+  if (max && max > value) return `Every ${value}–${max} ${unit}`
   const singular = unit.slice(0, -1)
   return value === 1 ? `Every ${singular}` : `Every ${value} ${unit}`
 }
@@ -114,7 +123,8 @@ export function describeStatus(status: TaskStatus): string {
       if (status.unit === 'hours') return status.by < 1 ? 'Due now' : `Overdue by ${plural(status.by, 'hour')}`
       return status.by === 1 ? 'Overdue since yesterday' : `Overdue by ${plural(status.by, 'day')}`
     case 'due':
-      return 'Due today'
+      if (status.left === undefined || status.left === 0) return 'Due today'
+      return `Due · ${plural(status.left, 'day')} left`
     case 'done-today':
       return 'Done today'
     case 'upcoming':
