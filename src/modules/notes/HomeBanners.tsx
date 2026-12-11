@@ -10,6 +10,7 @@ import type { Note } from '../../lib/database.types'
 import { Toast } from '../../ui/Toast'
 import { describeDay, snoozeOptions } from './labels'
 import { QuickNoteSheet } from './QuickNoteSheet'
+import { NoteLink } from './Links'
 
 const MAX_BANNERS = 3
 
@@ -31,8 +32,13 @@ export default function NotesHomeBanners() {
   const today = ymd(new Date())
   const due = (notes.data ?? [])
     .filter((n) => !n.done_at && n.remind_on && n.remind_on <= today)
-    .sort((a, b) => (a.remind_on ?? '').localeCompare(b.remind_on ?? ''))
+    // Deliveries happen on one day, so they come first; then the longest waiting.
+    .sort((a, b) => Number(b.kind === 'package') - Number(a.kind === 'package') || (a.remind_on ?? '').localeCompare(b.remind_on ?? ''))
   const toBuy = (shopping.data ?? []).filter((i) => !i.bought_at)
+  // Packages not due yet (no delivery day, or a later one). Due ones get their own banner.
+  const onTheWay = (notes.data ?? [])
+    .filter((n) => n.kind === 'package' && !n.done_at && !(n.remind_on && n.remind_on <= today))
+    .sort((a, b) => (a.event_on ?? '9999').localeCompare(b.event_on ?? '9999'))
 
   return (
     <>
@@ -78,6 +84,23 @@ export default function NotesHomeBanners() {
         </Link>
       )}
 
+      {onTheWay.length > 0 && (
+        <Link
+          to="/notes?show=package"
+          className="flex items-center gap-3 rounded-3xl bg-orange-50 px-4 py-3 ring-1 ring-orange-200 transition-transform active:scale-[0.98]"
+        >
+          <span aria-hidden className="text-2xl">
+            📦
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm font-bold text-orange-950">On the way · {onTheWay.length}</span>
+            <span className="block truncate text-sm text-orange-900">
+              {onTheWay.map((n) => `${n.title || n.text}${n.event_on ? ` (${describeDay(n.event_on)})` : ''}`).join(', ')}
+            </span>
+          </span>
+        </Link>
+      )}
+
       {writing && (
         <QuickNoteSheet
           onClose={() => setWriting(false)}
@@ -92,12 +115,30 @@ export default function NotesHomeBanners() {
   )
 }
 
+/** "today", "yesterday", "Friday", "Mon Dec 7": a day, for the middle of a sentence. */
+function inSentence(date: string) {
+  const d = describeDay(date)
+  return ['Today', 'Tomorrow', 'Yesterday'].includes(d) ? d.toLowerCase() : d
+}
+
 /** One due reminder: tick it off, or snooze it. */
 function Banner({ note, fromName }: { note: Note; fromName?: string }) {
   const { household, member } = useHousehold()
   const update = useUpdateNote(household.id)
   const [snoozing, setSnoozing] = useState(false)
-  const overdue = note.remind_on && note.remind_on < ymd(new Date())
+  const today = ymd(new Date())
+  const overdue = note.remind_on && note.remind_on < today
+  const kind = kindOf(note.kind)
+  const doneLabel = kind.doneLabel ?? 'Done'
+  let when = ''
+  if (note.kind === 'package') {
+    const day = note.event_on ?? note.remind_on
+    when = day && day < today ? ` · 🚚 was due ${inSentence(day)}` : ' · 🚚 arriving today'
+  } else if (note.kind === 'return' && note.event_on) {
+    when = ` · ⏳ due ${inSentence(note.event_on)}`
+  } else {
+    when = `${overdue && note.remind_on ? ` · since ${inSentence(note.remind_on)}` : ''}${note.event_on ? ` · 📅 ${describeDay(note.event_on)}` : ''}`
+  }
 
   return (
     <div role="status" className="rounded-3xl bg-amber-50 p-3 ring-1 ring-amber-200">
@@ -111,8 +152,8 @@ function Banner({ note, fromName }: { note: Note; fromName?: string }) {
             <span className="block text-xs text-amber-800">
               {note.visibility === 'everyone' ? '👥 For everyone' : '🔒 Just you'}
               {fromName ? ` · from ${fromName}` : ''}
-              {overdue && note.remind_on ? ` · since ${describeDay(note.remind_on).toLowerCase()}` : ''}
-              {note.event_on ? ` · 📅 ${describeDay(note.event_on)}` : ''}
+              {when}
+              {note.place ? ` · 📍 ${note.place}` : ''}
             </span>
           </span>
         </Link>
@@ -127,13 +168,18 @@ function Banner({ note, fromName }: { note: Note; fromName?: string }) {
         </button>
         <button
           type="button"
-          aria-label={`Done: ${note.title || note.text}`}
+          aria-label={`${doneLabel}: ${note.title || note.text}`}
           onClick={() => update.mutate({ id: note.id, patch: { done_at: new Date().toISOString(), done_by: member.id } })}
           className="flex size-10 shrink-0 items-center justify-center rounded-full bg-amber-500 text-white active:scale-90"
         >
           <Check aria-hidden className="size-5" strokeWidth={3} />
         </button>
       </div>
+      {note.url && (
+        <div className="mt-2 pl-13">
+          <NoteLink note={note} />
+        </div>
+      )}
       {snoozing && (
         <div className="mt-2 flex flex-wrap gap-2 pl-13">
           {snoozeOptions().map((o) => (

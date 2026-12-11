@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { findDate, ymd } from './dates'
 import { normalizeSort } from './normalize'
 import { findShopping, sortWithRules } from './rules'
+import { findTracking, findUrls, safeUrl, shortenLinks, splitLinks } from './links'
 
 // Tuesday 8 December 2026, mid-morning.
 const NOW = new Date(2026, 11, 8, 10, 0)
@@ -132,5 +133,80 @@ describe("checking Gemini's answer", () => {
 
   it('copes with nonsense', () => {
     expect(normalizeSort('not json', 'out of tissues', NOW)).toMatchObject({ kind: 'buy', title: 'Out of tissues' })
+  })
+})
+
+describe('packages, returns and links', () => {
+  it('the return example: due Feb 1, banner 3 days before, drop-off at Whole Foods', () => {
+    const s = sortWithRules('return water bottle for amazon at whole foods due by feb 1st', NOW)
+    expect(s).toMatchObject({
+      kind: 'return',
+      visibility: 'me',
+      icon: '↩️',
+      title: 'Return water bottle to Amazon',
+      place: 'Whole Foods',
+      event_on: '2027-02-01',
+      remind_on: '2027-01-29',
+    })
+  })
+
+  it('a return without a date shows today', () => {
+    expect(sortWithRules('return the shoes to Target', NOW)).toMatchObject({ kind: 'return', remind_on: '2026-12-08' })
+    expect(sortWithRules('Return his call', NOW).kind).not.toBe('return')
+  })
+
+  it('a pasted UPS number becomes a package with its tracking page, shared, banner on delivery day', () => {
+    const s = sortWithRules('1Z999AA10123456784 arriving thursday', NOW)
+    expect(s).toMatchObject({
+      kind: 'package',
+      visibility: 'everyone',
+      place: 'UPS',
+      url: 'https://www.ups.com/track?tracknum=1Z999AA10123456784',
+      event_on: '2026-12-10',
+      remind_on: '2026-12-10',
+    })
+    expect(sortWithRules('1Z999AA10123456784', NOW)).toMatchObject({ title: 'UPS package', remind_on: null })
+  })
+
+  it('a tracking link: the link is kept, its numbers are not read as a date', () => {
+    const s = sortWithRules('cat tree from Chewy https://www.fedex.com/fedextrack/?trknbr=12/20/123456789012 out for delivery', NOW)
+    expect(s).toMatchObject({ kind: 'package', place: 'Chewy', event_on: '2026-12-08', remind_on: '2026-12-08' })
+    expect(s.url).toBe('https://www.fedex.com/fedextrack/?trknbr=12/20/123456789012')
+  })
+
+  it('"ordered … arriving" is a package; a present stays private', () => {
+    expect(sortWithRules('Ordered cat food on Amazon, arriving tomorrow', NOW)).toMatchObject({ kind: 'package', place: 'Amazon', visibility: 'everyone', remind_on: '2026-12-09' })
+    expect(sortWithRules('ordered his Christmas present, arriving friday', NOW)).toMatchObject({ kind: 'package', visibility: 'me' })
+    expect(sortWithRules('sibling coming this weekend, order a cake', NOW).kind).not.toBe('package')
+  })
+
+  it('any note keeps its link', () => {
+    const s = sortWithRules('recipe for french toast https://example.com/toast. try it', NOW)
+    expect(s.url).toBe('https://example.com/toast')
+    expect(s.title).toBe('Recipe for french toast')
+  })
+
+  it("Gemini can't make up a link, and a vague answer doesn't undo a package", () => {
+    const s = normalizeSort({ kind: 'reminder', url: 'https://evil.example', visibility: 'everyone', event_on: '2026-12-10', remind_on: '2026-12-09', place: 'UPS' }, '1Z999AA10123456784 thursday', NOW)
+    expect(s).toMatchObject({ kind: 'package', url: 'https://www.ups.com/track?tracknum=1Z999AA10123456784', remind_on: '2026-12-10', place: 'UPS' })
+    expect(normalizeSort({ kind: 'package', visibility: 'everyone' }, 'ordered a birthday gift for mom, arriving friday', NOW).visibility).toBe('me')
+  })
+})
+
+describe('link helpers', () => {
+  it('finds, splits and shortens links; only http(s)', () => {
+    expect(findUrls('see https://a.com/x, and http://b.org.')).toEqual(['https://a.com/x', 'http://b.org'])
+    expect(safeUrl('javascript:alert(1)')).toBeNull()
+    expect(safeUrl('ups.com/track')).toBe('https://ups.com/track')
+    expect(splitLinks('go to https://a.com/x.')).toEqual([{ text: 'go to ' }, { text: 'https://a.com/x', url: 'https://a.com/x' }, { text: '.' }])
+    expect(shortenLinks('track https://www.ups.com/track?x=1 now')).toBe('track 🔗ups.com now')
+  })
+
+  it('tracking numbers by carrier, but not phone or order numbers', () => {
+    expect(findTracking('9400111899223817496730')?.carrier).toBe('USPS')
+    expect(findTracking('TBA123456789012')?.carrier).toBe('Amazon')
+    expect(findTracking('fedex 123456789012')?.url).toBe('https://www.fedex.com/fedextrack/?trknbr=123456789012')
+    expect(findTracking('call 2155551234')).toBeNull()
+    expect(findTracking('order 123456789012')).toBeNull()
   })
 })

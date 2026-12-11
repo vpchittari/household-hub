@@ -19,10 +19,11 @@ import { EmojiPicker } from '../../ui/EmojiPicker'
 import { ErrorText } from '../../ui/ErrorText'
 import { MemberChip } from '../../ui/MemberChip'
 import { TextField } from '../../ui/TextField'
+import { FeedbackCard } from './FeedbackCard'
 
 const PATTERN_KEYS = Object.keys(PATTERNS) as PatternKey[]
 
-/** Your picture, the household, members, cats, and log out. */
+/** Your picture, cats, notes, bugs & ideas, the household, members, and log out. */
 export default function SettingsScreen() {
   const { household } = useHousehold()
   return (
@@ -31,6 +32,7 @@ export default function SettingsScreen() {
       <YouCard />
       <CatsCard householdId={household.id} />
       <NotesCard />
+      <FeedbackCard />
       <HouseholdCard householdId={household.id} name={household.name} inviteCode={household.invite_code} />
       <MembersCard householdId={household.id} />
       <Button variant="secondary" className="w-full" onClick={() => signOut()}>

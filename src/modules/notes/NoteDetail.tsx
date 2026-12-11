@@ -14,6 +14,7 @@ import {
   useUpdateNote,
 } from '../../core/notes/hooks'
 import { KINDS, kindOf } from '../../core/notes/kinds'
+import { safeUrl } from '../../core/notes/links'
 import type { Note, NoteKind, NoteVisibility } from '../../lib/database.types'
 import { Button } from '../../ui/Button'
 import { Card } from '../../ui/Card'
@@ -23,6 +24,7 @@ import { SelectField } from '../../ui/SelectField'
 import { TextField } from '../../ui/TextField'
 import { Checklist, KIND_TINT, NoteFacts } from './NoteCard'
 import { snoozeOptions } from './labels'
+import { LinkedText, NoteLink } from './Links'
 
 /** /notes/:noteId: one note, with tick, snooze, checklist, photo and editing. */
 export function NoteDetailScreen() {
@@ -80,7 +82,9 @@ function NoteDetail({ note }: { note: Note }) {
       </div>
 
       <Card>
-        <p className="whitespace-pre-line">{note.text}</p>
+        <p className="whitespace-pre-line break-words">
+          <LinkedText text={note.text} />
+        </p>
         <p className="mt-2 text-xs text-stone-400">
           Written {format(new Date(note.created_at), "EEE MMM d 'at' h:mm a")}
           {author && author.id !== member.id ? ` by ${author.display_name}` : ''}
@@ -117,12 +121,14 @@ function NoteDetail({ note }: { note: Note }) {
         <img src={photos.data[note.photo_path]} alt="" className="w-full rounded-3xl object-cover shadow-soft" />
       )}
 
+      {note.url && <NoteLink note={note} size="button" />}
+
       <div className="grid grid-cols-2 gap-2">
         <Button
           variant={done ? 'secondary' : 'primary'}
           onClick={() => change(done ? { done_at: null, done_by: null } : { done_at: new Date().toISOString(), done_by: member.id })}
         >
-          {done ? 'Not done after all' : '✓ Done'}
+          {done ? 'Not done after all' : `✓ ${kindOf(note.kind).doneLabel ?? 'Done'}`}
         </Button>
         <PhotoPicker
           label={note.photo_path ? 'Retake photo' : 'Add photo'}
@@ -164,7 +170,7 @@ function NoteDetail({ note }: { note: Note }) {
       ) : (
         <div className="flex flex-col gap-1">
           <Button variant="ghost" onClick={() => setEditing(true)}>
-            Edit kind, who, dates…
+            Edit kind, who, dates, link…
           </Button>
           {aiSortingOn() && (
             <Button variant="ghost" busy={resort.isPending} onClick={() => resort.mutate(note)}>
@@ -199,9 +205,14 @@ function EditNote({ note, isAuthor, onDone }: { note: Note; isAuthor: boolean; o
   const [eventOn, setEventOn] = useState(note.event_on ?? '')
   const [amount, setAmount] = useState(note.amount?.toString() ?? '')
   const [person, setPerson] = useState(note.person ?? '')
+  const [url, setUrl] = useState(note.url ?? '')
+  const [place, setPlace] = useState(note.place ?? '')
+  const badUrl = url.trim() !== '' && !safeUrl(url)
+  const placeLabel = kindOf(kind).placeLabel ?? 'Where'
 
   function handleSubmit(e: FormEvent) {
     e.preventDefault()
+    if (badUrl) return
     update.mutate(
       {
         id: note.id,
@@ -214,6 +225,8 @@ function EditNote({ note, isAuthor, onDone }: { note: Note; isAuthor: boolean; o
           event_on: eventOn || null,
           amount: amount ? Math.max(0, Number(amount)) : null,
           person: person.trim() || null,
+          url: safeUrl(url),
+          place: place.trim() || null,
           sorted_by: 'you',
         },
       },
@@ -268,17 +281,38 @@ function EditNote({ note, isAuthor, onDone }: { note: Note; isAuthor: boolean; o
         </fieldset>
         <div className="grid grid-cols-2 gap-2">
           <TextField label="🔔 Banner from" type="date" value={remindOn} onChange={(e) => setRemindOn(e.target.value)} />
-          <TextField label="📅 Happens on" type="date" value={eventOn} onChange={(e) => setEventOn(e.target.value)} />
+          <TextField
+            label={kind === 'package' ? '🚚 Arrives on' : kind === 'return' ? '⏳ Return by' : '📅 Happens on'}
+            type="date"
+            value={eventOn}
+            onChange={(e) => {
+              setEventOn(e.target.value)
+              // A package's banner is its delivery day.
+              if (kind === 'package') setRemindOn(e.target.value)
+            }}
+          />
         </div>
         <div className="grid grid-cols-2 gap-2">
           <TextField label="💵 Amount ($)" type="number" inputMode="decimal" min={0} step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} />
           <TextField label="👤 Person" value={person} onChange={(e) => setPerson(e.target.value)} maxLength={60} />
         </div>
+        <TextField
+          label={kind === 'package' ? '🔗 Tracking link' : '🔗 Link'}
+          inputMode="url"
+          autoCapitalize="off"
+          autoCorrect="off"
+          placeholder="https://…"
+          value={url}
+          onChange={(e) => setUrl(e.target.value)}
+          maxLength={2000}
+        />
+        {badUrl && <p className="-mt-2 text-sm text-rose-700">That doesn't look like a web link.</p>}
+        <TextField label={`📍 ${placeLabel}`} value={place} onChange={(e) => setPlace(e.target.value)} maxLength={60} />
         <div className="flex gap-2">
           <Button type="button" variant="secondary" className="flex-1" onClick={onDone}>
             Cancel
           </Button>
-          <Button type="submit" className="flex-1" busy={update.isPending} disabled={!text.trim()}>
+          <Button type="submit" className="flex-1" busy={update.isPending} disabled={!text.trim() || badUrl}>
             Save
           </Button>
         </div>

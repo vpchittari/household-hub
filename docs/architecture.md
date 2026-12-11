@@ -41,14 +41,15 @@ Supabase: Postgres + row-level security, Auth, Storage, Edge Functions
 | `src/core/household/` | My household, members, pets |
 | `src/core/tasks/` | Repeating tasks: due dates, priority, data hooks |
 | `src/core/kitchen/` | Kitchen inventory: foods and shelf lives, freshness, restocking, photos, data hooks |
-| `src/core/notes/` | Notes: kinds, dates in plain words, the sorting rules, checking Gemini's answer, data hooks |
+| `src/core/notes/` | Notes: kinds, dates in plain words, the sorting rules, links and tracking numbers, checking Gemini's answer, data hooks |
+| `src/core/feedback/` | Bugs & ideas: data hooks, the phone and version for bug reports, the copyable list |
 | `src/modules/home/` | Home tab: greeting, each module's Home banners, then its Home card |
-| `src/modules/notes/` | Notes tab, Quick note, reminder banners, shopping list |
+| `src/modules/notes/` | Notes tab, Quick note, reminder and delivery banners, shopping list |
 | `src/modules/chores/` | Chores tab |
 | `src/modules/kitchen/` | Kitchen tab: places, Just shopped, items with photos |
-| `src/modules/settings/` | Settings: your picture, cats and their coats, Gemini sorting for notes, household name, invite code, members |
+| `src/modules/settings/` | Settings: your picture, cats and their coats, Gemini sorting for notes, bugs & ideas, household name, invite code, members |
 | `src/ui/` | Shared building blocks: Button, TextField, Card, MemberChip, ErrorText, Toast, Avatars (people and cats), CatFace (drawn cat faces), EmojiPicker, PhotoPicker |
-| `src/lib/` | Supabase client, env settings, database types, word search, photo shrinking and signed links |
+| `src/lib/` | Supabase client, env settings, database types, word search, photo shrinking and signed links, the app version |
 | `supabase/migrations/` | Database changes, one numbered SQL file each, never edited after they've run |
 | `supabase/functions/` | Edge functions (server code). `sort-note` asks Gemini to sort a note; it holds the Gemini key |
 | `supabase/tests/` | Database tests, run in PGlite (Postgres in memory) |

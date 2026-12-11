@@ -3,6 +3,7 @@ import { Camera, X } from 'lucide-react'
 import { useHousehold } from '../../core/household/HouseholdContext'
 import { aiSortingOn, useCreateNote } from '../../core/notes/hooks'
 import { KINDS, kindOf } from '../../core/notes/kinds'
+import { linkLabel } from '../../core/notes/links'
 import { sortWithRules } from '../../core/notes/rules'
 import type { NoteKind, NoteVisibility } from '../../lib/database.types'
 import { Button } from '../../ui/Button'
@@ -10,7 +11,15 @@ import { ErrorText } from '../../ui/ErrorText'
 import { PhotoPicker } from '../../ui/PhotoPicker'
 import { describeDay, whenOptions } from './labels'
 
-const EXAMPLES = ['Out of tissues', 'Closet lightbulb is out', 'Friend owes me $20', 'Pack toothbrush for the trip', 'He likes this, for Christmas']
+const EXAMPLES = [
+  'Out of tissues',
+  'Closet lightbulb is out',
+  'Friend owes me $20',
+  'Pack toothbrush for the trip',
+  'He likes this, for Christmas',
+  'Return water bottle at Whole Foods by Feb 1',
+  'Paste a tracking number or link',
+]
 
 type Chosen = { kind?: NoteKind; visibility?: NoteVisibility; remind_on?: string | null }
 
@@ -54,6 +63,8 @@ export function QuickNoteSheet({ onClose, onSaved }: { onClose: () => void; onSa
   }
 
   const chip = 'inline-flex min-h-9 items-center gap-1 rounded-full bg-stone-100 px-3 text-sm font-semibold text-stone-700'
+  // For a package, the banner day is the delivery day.
+  const bell = kind === 'package' ? '🚚' : '🔔'
   const whenValue = remindOn ? (whenOptions(now).find((o) => o.date === remindOn)?.date ?? remindOn) : ''
 
   return (
@@ -118,7 +129,7 @@ export function QuickNoteSheet({ onClose, onSaved }: { onClose: () => void; onSa
           {pickingDate ? (
             <input
               type="date"
-              aria-label="Banner from"
+              aria-label={kind === 'package' ? 'Delivery day' : 'Banner from'}
               autoFocus
               value={remindOn ?? ''}
               onChange={(e) => setChosen((c) => ({ ...c, remind_on: e.target.value || null }))}
@@ -135,10 +146,14 @@ export function QuickNoteSheet({ onClose, onSaved }: { onClose: () => void; onSa
                 }}
                 className={`${chip} appearance-none`}
               >
-                {remindOn && !whenOptions(now).some((o) => o.date === remindOn) && <option value={remindOn}>🔔 {describeDay(remindOn, now)}</option>}
+                {remindOn && !whenOptions(now).some((o) => o.date === remindOn) && (
+                  <option value={remindOn}>
+                    {bell} {describeDay(remindOn, now)}
+                  </option>
+                )}
                 {whenOptions(now).map((o) => (
                   <option key={o.label} value={o.date ?? ''}>
-                    {o.date ? `🔔 ${o.label}` : '🔕 No banner'}
+                    {o.date ? `${bell} ${o.label}` : kind === 'package' ? '🚚 Delivery day?' : '🔕 No banner'}
                   </option>
                 ))}
                 <option value="pick">📅 Pick a date…</option>
@@ -153,6 +168,11 @@ export function QuickNoteSheet({ onClose, onSaved }: { onClose: () => void; onSa
 
         {guess.shopping.length > 0 && visibility === 'everyone' && !aiWillSort && (
           <p className="mt-2 text-sm text-stone-500">🛒 Adds {guess.shopping.join(', ')} to the shopping list</p>
+        )}
+        {guess.url && (
+          <p className="mt-2 truncate text-sm text-stone-500">
+            {kind === 'package' ? '📦 Tracking' : '🔗 Link'}: {linkLabel(guess.url)}
+          </p>
         )}
         {aiWillSort && text.trim() && <p className="mt-2 text-xs text-stone-400">✨ Gemini will tidy this up after you save.</p>}
         {kind === 'gift' && <p className="mt-2 text-xs text-stone-500">🤫 Gift ideas are always just for you.</p>}
