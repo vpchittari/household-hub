@@ -135,7 +135,8 @@ export function NotesScreen() {
 
       {!searching && filter === 'buy' && <ShoppingList />}
 
-      {notes.isSuccess && shown.length === 0 && (
+      {/* On To buy, the shopping lists are the content; no "Nothing here" under them. */}
+      {notes.isSuccess && shown.length === 0 && (searching || filter !== 'buy') && (
         <p className="py-8 text-center text-stone-500">
           <span className="block text-4xl" aria-hidden>
             {searching ? '🔍' : filter === 'done' ? '🌱' : '🧠'}

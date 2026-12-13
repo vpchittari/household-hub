@@ -18,7 +18,7 @@ export default defineConfig({
     // files so it opens instantly, even on a weak signal. Data from Supabase is
     // never cached here: it always comes fresh from the network.
     VitePWA({
-      registerType: 'autoUpdate', // a new deploy is picked up the next time the app opens
+      registerType: 'autoUpdate', // a new deploy takes over right away; src/app/updates.ts checks on every resume
       includeAssets: ['favicon.ico', 'apple-touch-icon-180x180.png', 'icon.svg'],
       manifest: {
         name: 'Household Hub',
