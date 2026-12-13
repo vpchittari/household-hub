@@ -2,9 +2,14 @@
 
 One entry per weekly release, newest first.
 
-## 0.7.2: Three shopping lists, fixes (2026-12-14)
+## 0.8.0: Chore board, three shopping lists, fixes (2026-12-14)
 
-**New**
+**New: Chores**
+- **Who's done what** at the top of Chores: a bar split by person, in your colours, counting this week's chores (or this month's), with effort points underneath. Cat care chores count; medicine doses don't.
+- **Chore log** 📋 (the button under it): the last 4 weeks as bars, then every chore logged, grouped by day, with who did it. Filter by person. Tap an entry to change who did it or undo it. **Show 4 more weeks** goes further back.
+- **Task board** replaces Suggested / Coming up: every chore, most urgent first, showing minutes and effort. Filters **⏱️ I have 15 minutes** and **🪶 Easy only** (effort 3 or less) are remembered on your phone, and a line underneath says what they hid. Chores with no time set are left out of "I have 15 minutes", so add a time under Manage to include them.
+
+**New: Shopping**
 - **Three shopping lists** under Notes → To buy:
   - 🛒 **Groceries**: the next shop.
   - ⚡ **Get soon**: shown on **Home** with a box to tick each one off.
@@ -17,11 +22,11 @@ One entry per weekly release, newest first.
 
 **Fixes**
 - **Number boxes** (like "Every 2 weeks" on a chore) are now plain number-keypad boxes, which iPhones handle reliably.
-- **The app updates itself:** an iPhone home-screen app usually resumes instead of restarting, so it could keep running an old version for days after a fix. It now checks for a new version every time you come back to it, and reloads once it has one. (Check the version at the bottom of Settings → Bugs & ideas: it should say **v0.7.2**.)
+- **The app updates itself:** an iPhone home-screen app usually resumes instead of restarting, so it could keep running an old version for days after a fix. It now checks for a new version every time you come back to it, and reloads once it has one. (Check the version at the bottom of Settings → Bugs & ideas: it should say **v0.8.0**.)
 
 **Database:** run `supabase/migrations/20261214000001_shopping_lists.sql` (safe to run twice). Everything already on the list becomes a grocery item.
 
-**Behind the scenes:** 158 tests, including the three lists in the database, guessing a note's list, and the shopping suggestions.
+**Behind the scenes:** 167 tests, including the three lists in the database, guessing a note's list, the shopping suggestions, counting chores per person and week, and the board filters.
 
 ## 0.7.1: Fixes (2026-12-12)
 

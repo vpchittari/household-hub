@@ -5,6 +5,7 @@ Repeating tasks: chores (area `chores`), cat care (`cats`) and medicine doses an
 | File | What |
 | --- | --- |
 | `schedule.ts` | Pure functions: `getStatus`, `getPriority`, `sortByPriority`, `describeInterval`, `describeStatus`, `nextDue`. Fully tested in `schedule.test.ts`. |
+| `stats.ts` | Pure functions for the Chores tab: `tally` (chores and effort per person), `shares`, `weeklyBars`, `groupByDay`, `taskBoard` (the 15-minute and easy filters). Tested in `stats.test.ts`. |
 | `hooks.ts` | Data: `useTasks`, `useCompleteTask` (who, and optionally when), `useUndoCompletion`, `useSaveTask`, `useArchiveTask` |
 | `search.ts` | `searchTasks`: find chores as you type ("clean pink" → "Clean pink litter box") |
 | `icons.ts` | `choreIcon`, `guessChoreIcon` ("litter" → 🐾) and the icon choices. Tests for both are in `icons-and-search.test.ts`. |
