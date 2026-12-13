@@ -4,9 +4,9 @@ import { Check } from 'lucide-react'
 import { useHousehold } from '../../core/household/HouseholdContext'
 import { useHouseholdMembers } from '../../core/household/hooks'
 import { ymd } from '../../core/notes/dates'
-import { useFinishPendingSorts, useNotes, useShopping, useUpdateNote } from '../../core/notes/hooks'
+import { useFinishPendingSorts, useNotes, useShopping, useToggleBought, useUpdateNote } from '../../core/notes/hooks'
 import { kindOf } from '../../core/notes/kinds'
-import type { Note } from '../../lib/database.types'
+import type { Note, ShoppingItem } from '../../lib/database.types'
 import { Toast } from '../../ui/Toast'
 import { describeDay, snoozeOptions } from './labels'
 import { QuickNoteSheet } from './QuickNoteSheet'
@@ -16,8 +16,8 @@ const MAX_BANNERS = 3
 
 /**
  * Top of Home: the big "Quick note" button, then a banner for each note
- * whose reminder date has come (yours and shared ones), then what's on the
- * shopping list.
+ * whose reminder date has come (yours and shared ones), then the "Get soon"
+ * shopping list (tick things off right here).
  */
 export default function NotesHomeBanners() {
   const { household, member } = useHousehold()
@@ -34,7 +34,8 @@ export default function NotesHomeBanners() {
     .filter((n) => !n.done_at && n.remind_on && n.remind_on <= today)
     // Deliveries happen on one day, so they come first; then the longest waiting.
     .sort((a, b) => Number(b.kind === 'package') - Number(a.kind === 'package') || (a.remind_on ?? '').localeCompare(b.remind_on ?? ''))
-  const toBuy = (shopping.data ?? []).filter((i) => !i.bought_at)
+  // Only the "Get soon" list is shown on Home; groceries and the wishlist live in Notes → To buy.
+  const getSoon = (shopping.data ?? []).filter((i) => !i.bought_at && i.list === 'urgent')
   // Packages not due yet (no delivery day, or a later one). Due ones get their own banner.
   const onTheWay = (notes.data ?? [])
     .filter((n) => n.kind === 'package' && !n.done_at && !(n.remind_on && n.remind_on <= today))
@@ -69,20 +70,7 @@ export default function NotesHomeBanners() {
         </section>
       )}
 
-      {toBuy.length > 0 && (
-        <Link
-          to="/notes?show=buy"
-          className="flex items-center gap-3 rounded-3xl bg-emerald-50 px-4 py-3 ring-1 ring-emerald-200 transition-transform active:scale-[0.98]"
-        >
-          <span aria-hidden className="text-2xl">
-            🛒
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block text-sm font-bold text-emerald-900">To buy · {toBuy.length}</span>
-            <span className="block truncate text-sm text-emerald-800">{toBuy.map((i) => i.name).join(', ')}</span>
-          </span>
-        </Link>
-      )}
+      {getSoon.length > 0 && <GetSoonBanner items={getSoon} />}
 
       {onTheWay.length > 0 && (
         <Link
@@ -195,5 +183,41 @@ function Banner({ note, fromName }: { note: Note; fromName?: string }) {
         </div>
       )}
     </div>
+  )
+}
+
+const MAX_GET_SOON = 5
+
+/** Home: things on the "Get soon" list. Tick one off when you've got it. */
+function GetSoonBanner({ items }: { items: ShoppingItem[] }) {
+  const { household, member } = useHousehold()
+  const toggle = useToggleBought(household.id)
+  return (
+    <section aria-label="Get soon" className="rounded-3xl bg-amber-50 px-4 py-3 ring-1 ring-amber-200">
+      <Link to="/notes?show=buy&list=urgent" className="flex items-center gap-2">
+        <span aria-hidden className="text-xl">
+          ⚡
+        </span>
+        <span className="flex-1 text-sm font-bold text-amber-950">Get soon · {items.length}</span>
+        <span className="text-sm font-semibold text-amber-800">All lists ›</span>
+      </Link>
+      <ul className="mt-1">
+        {items.slice(0, MAX_GET_SOON).map((item) => (
+          <li key={item.id}>
+            <label className="flex min-h-10 items-center gap-3">
+              <input
+                type="checkbox"
+                checked={false}
+                onChange={() => toggle.mutate({ item, memberId: member.id })}
+                aria-label={`Got ${item.name}`}
+                className="size-5 shrink-0 accent-amber-700"
+              />
+              <span className="truncate font-medium text-amber-950">{item.name}</span>
+            </label>
+          </li>
+        ))}
+      </ul>
+      {items.length > MAX_GET_SOON && <p className="text-sm text-amber-800">+{items.length - MAX_GET_SOON} more</p>}
+    </section>
   )
 }

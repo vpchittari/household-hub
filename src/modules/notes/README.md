@@ -4,12 +4,13 @@ The Notes tab and the Quick note button on Home: write anything down in a few se
 
 | Screen | Path | File |
 | --- | --- | --- |
-| All notes: search, filters, shopping list | `/notes` (`?show=buy`, `?show=upcoming`, `?show=done`, or any kind) | `NotesScreen.tsx` |
+| All notes: search, filters, shopping lists | `/notes` (`?show=buy` with `&list=urgent` or `&list=wishlist`, `?show=upcoming`, `?show=done`, or any kind) | `NotesScreen.tsx` |
+| Going shopping: groceries + get soon, and suggestions | `/notes/shopping` | `GoingShopping.tsx` |
 | One note: checklist, photo, snooze, edit, delete | `/notes/:noteId` | `NoteDetail.tsx` |
 | Quick note sheet (Home and the New button) | (pops up) | `QuickNoteSheet.tsx` |
-| Banners on Home: Quick note, due reminders, To buy | (Home page) | `HomeBanners.tsx` |
+| Banners on Home: Quick note, due reminders, Get soon, On the way | (Home page) | `HomeBanners.tsx` |
 
-Shared pieces: `NoteCard.tsx` (a note in a list, its facts line and checklist), `Links.tsx` (link buttons and tappable links), `ShoppingList.tsx` (the household list), `labels.ts` (day names and snooze choices).
+Shared pieces: `NoteCard.tsx` (a note in a list, its facts line and checklist), `Links.tsx` (link buttons and tappable links), `ShoppingList.tsx` (the three household lists, and one row of a list), `labels.ts` (day names and snooze choices).
 
 **Writing a note**
 - Type, then **Save note**. As you type, chips show the phone's guess: what kind of note, who sees it, and which day its banner shows. Tap a chip to change it; anything you pick is kept as is.
@@ -31,10 +32,15 @@ Shared pieces: `NoteCard.tsx` (a note in a list, its facts line and checklist), 
 - **Everyone:** things to buy, packages, and to-dos about the home ("replace the closet lightbulb").
 - **Just me:** everything else. **Gift ideas are always just you**, so a surprise can't leak, and their items never go on the shared shopping list.
 
-**Banners** show on Home from a note's banner day until it's done, most overdue first (up to three). **✓** marks it done, **💤** snoozes it to tomorrow, the weekend or next week. Things to buy show as one **To buy** banner.
+**Banners** show on Home from a note's banner day until it's done, most overdue first (up to three). **✓** marks it done, **💤** snoozes it to tomorrow, the weekend or next week. Things on the **Get soon** list show in their own banner, with a box to tick each off.
 
-**Shopping list:** under the **To buy** filter. Shared notes add their items automatically (skipping ones already on it); add more by hand, separated by commas. Ticked items stay under "Bought this week" for 7 days.
+**Shopping lists:** under the **To buy** filter, three tabs:
+- 🛒 **Groceries**: the next shop. **Going shopping** shows it (plus Get soon) with suggestions: kitchen food that's out or low, cat supplies on their last one, and things bought before. Tap **Add** to put one on the list.
+- ⚡ **Get soon**: shown on Home until ticked off.
+- ✨ **Wishlist**: would be nice, no rush.
+
+Shared notes add their items automatically, skipping ones already on a list. The list comes from the note's words (`guessShoppingList` in `core/notes/shopping.ts`): "today", "asap", "don't forget" → Get soon; "would be nice", "someday", "not urgent", "want a new…" → Wishlist; everything else → Groceries. An item already on Groceries that a note now needs urgently moves to Get soon. The ⇄ button on a row moves it to another list. Cat supplies running out go on Groceries. Ticked items stay under "Bought this week" for 7 days.
 
 **Search** looks through every note, done ones included: the text, the title, the person, the place, the link and the checklist.
 
-**Tables:** `notes`, `shopping_items`; photos in the private `note-photos` bucket. See `supabase/migrations/20261208000001_notes_and_shopping.sql`. Sorting runs in the `sort-note` edge function (`supabase/functions/sort-note/`).
+**Tables:** `notes`, `shopping_items`; photos in the private `note-photos` bucket. See `supabase/migrations/20261208000001_notes_and_shopping.sql` and `20261214000001_shopping_lists.sql` (the `list` column). Sorting runs in the `sort-note` edge function (`supabase/functions/sort-note/`).

@@ -2,7 +2,8 @@ import { useEffect } from 'react'
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { format } from 'date-fns'
 import { supabase } from '../../lib/supabase'
-import type { ChecklistItem, Note, ShoppingItem } from '../../lib/database.types'
+import type { ChecklistItem, Note, ShoppingItem, ShoppingListKey } from '../../lib/database.types'
+import { guessShoppingList, itemKey } from './shopping'
 import { useSignedPhotoUrls } from '../../lib/photos'
 import { ymd } from './dates'
 import type { NoteSort } from './kinds'
@@ -21,6 +22,7 @@ import { sortWithRules } from './rules'
 export const noteKeys = {
   notes: (householdId: string) => ['notes', householdId] as const,
   shopping: (householdId: string) => ['shopping', householdId] as const,
+  shoppingHistory: (householdId: string) => ['shopping', householdId, 'history'] as const,
 }
 
 export const NOTE_PHOTO_BUCKET = 'note-photos'
@@ -70,6 +72,25 @@ export function useShopping(householdId: string) {
   })
 }
 
+/** What was bought in the last two months, for "bought before" suggestions on Going shopping. */
+export function useShoppingHistory(householdId: string) {
+  return useQuery({
+    queryKey: noteKeys.shoppingHistory(householdId),
+    queryFn: async (): Promise<Pick<ShoppingItem, 'name' | 'bought_at'>[]> => {
+      const since = new Date(Date.now() - 60 * 864e5).toISOString()
+      const { data, error } = await supabase
+        .from('shopping_items')
+        .select('name, bought_at')
+        .eq('household_id', householdId)
+        .gt('bought_at', since)
+        .order('bought_at', { ascending: false })
+        .limit(400)
+      if (error) throw error
+      return data
+    },
+  })
+}
+
 export function useNotePhotoUrls(paths: (string | null)[]) {
   return useSignedPhotoUrls(NOTE_PHOTO_BUCKET, paths)
 }
@@ -105,18 +126,35 @@ export function fieldsFor(sort: NoteSort) {
   }
 }
 
-/** Put a note's "to buy" items on the shared list, skipping ones already there. */
-export async function addToShoppingList(householdId: string, names: string[], noteId: string | null) {
+/**
+ * Put things on one of the shopping lists, skipping ones already on a list.
+ * Something already on the list that's now needed urgently moves to "Get soon".
+ */
+export async function addToShoppingList(householdId: string, names: string[], noteId: string | null, list: ShoppingListKey = 'grocery') {
   if (!names.length) return
-  const { data: open, error } = await supabase.from('shopping_items').select('name').eq('household_id', householdId).is('bought_at', null)
+  const { data: open, error } = await supabase.from('shopping_items').select('id, name, list').eq('household_id', householdId).is('bought_at', null)
   if (error) throw error
-  const have = new Set((open ?? []).map((i) => i.name.trim().toLowerCase()))
-  const fresh = [...new Set(names.map((n) => n.trim()))].filter((n) => n && !have.has(n.toLowerCase()))
-  if (!fresh.length) return
-  const { error: insertError } = await supabase
-    .from('shopping_items')
-    .insert(fresh.map((name) => ({ household_id: householdId, name, note_id: noteId })))
-  if (insertError) throw insertError
+  const have = new Map((open ?? []).map((i) => [itemKey(i.name), i]))
+  const fresh: string[] = []
+  const toUrgent: string[] = []
+  for (const name of new Set(names.map((n) => n.trim()))) {
+    if (!name) continue
+    const already = have.get(itemKey(name))
+    if (!already) {
+      fresh.push(name)
+      have.set(itemKey(name), { id: '', name, list })
+    } else if (list === 'urgent' && already.list !== 'urgent' && already.id) toUrgent.push(already.id)
+  }
+  if (fresh.length) {
+    const { error: insertError } = await supabase
+      .from('shopping_items')
+      .insert(fresh.map((name) => ({ household_id: householdId, name, note_id: noteId, list })))
+    if (insertError) throw insertError
+  }
+  if (toUrgent.length) {
+    const { error: moveError } = await supabase.from('shopping_items').update({ list: 'urgent' }).in('id', toUrgent)
+    if (moveError) throw moveError
+  }
 }
 
 const inFlight = new Set<string>()
@@ -146,7 +184,7 @@ async function finishSorting(queryClient: QueryClient, householdId: string, note
       .eq('sorted_by', 'pending')
       .select('id')
     if (error) throw error
-    if (data?.length && sort.visibility === 'everyone') await addToShoppingList(householdId, sort.shopping, note.id)
+    if (data?.length && sort.visibility === 'everyone') await addToShoppingList(householdId, sort.shopping, note.id, guessShoppingList(note.text))
   } finally {
     inFlight.delete(note.id)
     queryClient.invalidateQueries({ queryKey: noteKeys.notes(householdId) })
@@ -202,7 +240,7 @@ export function useCreateNote(householdId: string, authUserId: string) {
       const row = { id, household_id: householdId, text: text.trim(), photo_path, sorted_by: sortedBy, ...fieldsFor(sort) } as const
       const { error } = await supabase.from('notes').insert(row)
       if (error) throw error
-      if (sortedBy !== 'pending' && sort.visibility === 'everyone') await addToShoppingList(householdId, sort.shopping, id)
+      if (sortedBy !== 'pending' && sort.visibility === 'everyone') await addToShoppingList(householdId, sort.shopping, id, guessShoppingList(text))
       return { id, text: row.text, created_at: now.toISOString(), pending: sortedBy === 'pending' }
     },
     onSuccess: (note) => {
@@ -245,7 +283,7 @@ export function useResortNote(householdId: string) {
       const sort = await sortWithAI(note.text)
       const { error } = await supabase.from('notes').update({ ...fieldsFor(sort), sorted_by: 'ai' }).eq('id', note.id)
       if (error) throw error
-      if (sort.visibility === 'everyone') await addToShoppingList(householdId, sort.shopping, note.id)
+      if (sort.visibility === 'everyone') await addToShoppingList(householdId, sort.shopping, note.id, guessShoppingList(note.text))
     },
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: noteKeys.notes(householdId) })
@@ -286,8 +324,28 @@ export function useDeleteNote(householdId: string) {
 export function useAddShopping(householdId: string) {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (names: string[]) => addToShoppingList(householdId, names, null),
+    mutationFn: ({ names, list }: { names: string[]; list: ShoppingListKey }) => addToShoppingList(householdId, names, null, list),
     onSettled: () => queryClient.invalidateQueries({ queryKey: noteKeys.shopping(householdId) }),
+  })
+}
+
+/** Move an item to another list. Updates the screen straight away. */
+export function useMoveShopping(householdId: string) {
+  const queryClient = useQueryClient()
+  const key = noteKeys.shopping(householdId)
+  return useMutation({
+    mutationFn: async ({ id, list }: { id: string; list: ShoppingListKey }) => {
+      const { error } = await supabase.from('shopping_items').update({ list }).eq('id', id)
+      if (error) throw error
+    },
+    onMutate: async ({ id, list }) => {
+      await queryClient.cancelQueries({ queryKey: key })
+      const before = queryClient.getQueryData<ShoppingItem[]>(key)
+      queryClient.setQueryData<ShoppingItem[]>(key, (items) => items?.map((i) => (i.id === id ? { ...i, list } : i)))
+      return { before }
+    },
+    onError: (_e, _v, context) => queryClient.setQueryData(key, context?.before),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: key }),
   })
 }
 

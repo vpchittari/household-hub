@@ -3,6 +3,7 @@ import { Camera, X } from 'lucide-react'
 import { useHousehold } from '../../core/household/HouseholdContext'
 import { aiSortingOn, useCreateNote } from '../../core/notes/hooks'
 import { KINDS, kindOf } from '../../core/notes/kinds'
+import { guessShoppingList, listOf } from '../../core/notes/shopping'
 import { linkLabel } from '../../core/notes/links'
 import { sortWithRules } from '../../core/notes/rules'
 import type { NoteKind, NoteVisibility } from '../../lib/database.types'
@@ -167,7 +168,10 @@ export function QuickNoteSheet({ onClose, onSaved }: { onClose: () => void; onSa
         </div>
 
         {guess.shopping.length > 0 && visibility === 'everyone' && !aiWillSort && (
-          <p className="mt-2 text-sm text-stone-500">🛒 Adds {guess.shopping.join(', ')} to the shopping list</p>
+          <p className="mt-2 text-sm text-stone-500">
+            {listOf(guessShoppingList(text)).icon} Adds {guess.shopping.join(', ')} to {listOf(guessShoppingList(text)).label}
+            {guessShoppingList(text) === 'urgent' ? ' (shown on Home)' : ''}
+          </p>
         )}
         {guess.url && (
           <p className="mt-2 truncate text-sm text-stone-500">

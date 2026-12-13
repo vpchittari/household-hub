@@ -298,10 +298,14 @@ type FeedbackRow = {
   created_by: string | null
 }
 
+export type ShoppingListKey = 'grocery' | 'urgent' | 'wishlist'
+
 type ShoppingItemRow = {
   id: string
   household_id: string
   name: string
+  /** Which of the three lists it's on. */
+  list: ShoppingListKey
   note_id: string | null
   bought_at: string | null
   bought_by: string | null

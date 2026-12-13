@@ -2,6 +2,27 @@
 
 One entry per weekly release, newest first.
 
+## 0.7.2: Three shopping lists, fixes (2026-12-14)
+
+**New**
+- **Three shopping lists** under Notes → To buy:
+  - 🛒 **Groceries**: the next shop.
+  - ⚡ **Get soon**: shown on **Home** with a box to tick each one off.
+  - ✨ **Wishlist**: would be nice, no rush.
+
+  The ⇄ button moves something to another list.
+- **Going shopping** (the green button on Groceries) shows groceries and get-soon items to tick off as they go in the cart. **Suggested** lists kitchen food that's out or running low, cat supplies on their last one, and things you've bought before. Tap **Add** to put one on the list. (More to come.)
+- Notes pick the list from their words: "buy stamps today" or "batteries asap" → Get soon; "would be nice to get a plant stand" → Wishlist; anything else → Groceries. The quick note sheet says which list before you save.
+- Home no longer lists every grocery item, only the get-soon ones.
+
+**Fixes**
+- **Number boxes** (like "Every 2 weeks" on a chore) are now plain number-keypad boxes, which iPhones handle reliably.
+- **The app updates itself:** an iPhone home-screen app usually resumes instead of restarting, so it could keep running an old version for days after a fix. It now checks for a new version every time you come back to it, and reloads once it has one. (Check the version at the bottom of Settings → Bugs & ideas: it should say **v0.7.2**.)
+
+**Database:** run `supabase/migrations/20261214000001_shopping_lists.sql` (safe to run twice). Everything already on the list becomes a grocery item.
+
+**Behind the scenes:** 158 tests, including the three lists in the database, guessing a note's list, and the shopping suggestions.
+
 ## 0.7.1: Fixes (2026-12-12)
 
 - **Set up cat care** failed with "null value in column time_of_day" (code 23502). When setup saved all the cat tasks at once, any detail a task didn't mention was sent as empty instead of its default. Fixed for cat tasks, supplies and kitchen items.

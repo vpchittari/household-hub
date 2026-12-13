@@ -55,12 +55,14 @@ export function NumberInput({ value, onChange, min, max, optional, onBlur, ...re
   return (
     <input
       {...rest}
-      type="number"
+      // A text box with the number keypad, not type="number": iPhones handle
+      // number boxes oddly (stale values, can't clear). Only digits are kept.
+      type="text"
       inputMode="numeric"
-      min={min}
-      max={max}
+      pattern="[0-9]*"
+      autoComplete="off"
       value={draft.value}
-      onChange={(e) => draft.onChange(e.target.value)}
+      onChange={(e) => draft.onChange(e.target.value.replace(/[^0-9]/g, ''))}
       onBlur={(e) => {
         draft.onBlur()
         onBlur?.(e)
