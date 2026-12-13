@@ -1,6 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { addWeeks, startOfWeek } from 'date-fns'
 import { supabase } from '../../lib/supabase'
-import type { Database, TaskArea, TaskWithStatus } from '../../lib/database.types'
+import type { Database, Task, TaskArea, TaskWithStatus } from '../../lib/database.types'
+import { WEEK_STARTS_ON, type LoggedChore } from './stats'
 
 /**
  * Data access for repeating tasks. Chores use area 'chores'; cat care uses
@@ -13,6 +15,7 @@ import type { Database, TaskArea, TaskWithStatus } from '../../lib/database.type
 export const taskKeys = {
   all: (householdId: string) => ['tasks', householdId] as const,
   list: (householdId: string, areas: TaskArea | TaskArea[]) => ['tasks', householdId, [areas].flat().join(',')] as const,
+  log: (householdId: string, weeks: number) => ['tasks', householdId, 'log', weeks] as const,
 }
 
 /** What the Chores tab (and its Home card) lists: house chores plus cat care chores. */
@@ -111,6 +114,48 @@ export function useArchiveTask(householdId: string) {
   return useMutation({
     mutationFn: async (taskId: string) => {
       const { error } = await supabase.from('tasks').update({ active: false }).eq('id', taskId)
+      if (error) throw error
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: taskKeys.all(householdId) }),
+  })
+}
+
+export type ChoreLogTask = Pick<Task, 'id' | 'title' | 'icon' | 'care' | 'effort' | 'area' | 'active'>
+
+/**
+ * The chore log: every chore done in this week and the `weeks - 1` before it
+ * (house chores and cat care; medicine doses aren't chores), plus the chores
+ * themselves, including deleted ones so old entries still have a name.
+ */
+export function useChoreLog(householdId: string, weeks = 4) {
+  return useQuery({
+    queryKey: taskKeys.log(householdId, weeks),
+    queryFn: async (): Promise<{ logs: LoggedChore[]; tasks: Map<string, ChoreLogTask> }> => {
+      const since = addWeeks(startOfWeek(new Date(), { weekStartsOn: WEEK_STARTS_ON }), -(weeks - 1))
+      const [tasks, logs] = await Promise.all([
+        supabase.from('tasks').select('id, title, icon, care, effort, area, active').eq('household_id', householdId).in('area', CHORE_AREAS),
+        supabase
+          .from('task_completions')
+          .select('id, task_id, member_id, done_at')
+          .eq('household_id', householdId)
+          .gte('done_at', since.toISOString())
+          .order('done_at', { ascending: false })
+          .limit(2000),
+      ])
+      if (tasks.error) throw tasks.error
+      if (logs.error) throw logs.error
+      const byId = new Map(tasks.data.map((t) => [t.id, t]))
+      return { logs: logs.data.filter((l) => byId.has(l.task_id)), tasks: byId }
+    },
+  })
+}
+
+/** Fix who did a chore (from the chore log). */
+export function useReassignCompletion(householdId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ id, memberId }: { id: string; memberId: string }) => {
+      const { error } = await supabase.from('task_completions').update({ member_id: memberId }).eq('id', id)
       if (error) throw error
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: taskKeys.all(householdId) }),
