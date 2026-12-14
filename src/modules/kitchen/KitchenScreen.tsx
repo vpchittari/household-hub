@@ -9,6 +9,7 @@ import { Card } from '../../ui/Card'
 import { ErrorText } from '../../ui/ErrorText'
 import { Toast } from '../../ui/Toast'
 import { foodIcon, FoodPicture } from './FoodTile'
+import { KitchenTabs } from './KitchenTabs'
 import { PlaceArt } from './PlaceArt'
 
 /**
@@ -36,6 +37,7 @@ export function KitchenScreen() {
         <h1 className="text-2xl font-bold">Kitchen 🍳</h1>
         {food.isSuccess && <p className="text-sm text-stone-500">{inStock.length ? `${inStock.length} things in stock` : 'Nothing in stock yet'}</p>}
       </div>
+      <KitchenTabs current="food" />
 
       <Link to="add" className={buttonClass('primary', 'w-full min-h-14 text-lg')}>
         🛒 Just shopped

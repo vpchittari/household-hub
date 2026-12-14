@@ -11,7 +11,7 @@ import { Button } from '../../ui/Button'
 import { Card } from '../../ui/Card'
 import { ErrorText } from '../../ui/ErrorText'
 import { chipClass, SymptomChips } from './DayLog'
-import { Sheet } from './Sheet'
+import { Sheet } from '../../ui/Sheet'
 
 const short = (d: string) => format(parseISO(d), 'MMM d')
 

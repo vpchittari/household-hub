@@ -2,6 +2,26 @@
 
 One entry per weekly release, newest first.
 
+## 0.10.0: Meal planning and food spending (2026-12-14)
+
+**New: Meals** 🍽️, in Kitchen (now **Food · Meals · Recipes** at the top)
+- **Plan the week:** breakfast, lunch, dinner and snacks for each day, each with as many things as you like (French toast + kale smoothie). Each thing is for both of you or just one. When you each eat something different, it shows as 👥 **Own meals**. Move between weeks with the arrows; **Copy last week** fills in what you had (not who cooked or costs) around anything already planned.
+- **Instead of cooking:** 🛵 Delivery or 🍽️ Eating out (where from, the cost, who paid or split), ♻️ Leftovers, 👥 Own meals, or Skipped.
+- **Who cooked:** tap one face or both. The bar at the top of Meals counts this week or month. Cooking together counts for both; delivery, eating out and leftovers don't.
+- **Meal log:** the last 7 dinners at a glance, then day by day with who cooked or paid. Filter by person; tap a meal to fix it.
+- **Recipes:** every meal, most eaten first. Only the name is needed ("Cereal" is fine). Cook time, effort, ingredients (✓ if it's in the kitchen now), notes or a link are optional. **Meal prep:** a recipe that makes 3 meals offers to put the leftovers in the next free lunches and dinners.
+- Typing a new meal when planning saves it to Recipes, with a picture guessed from its name.
+
+**New on Home**
+- **Today's meals**, with the next one highlighted. Tap to change it or say who cooked.
+- **Food spending** this month: groceries, delivery and eating out. Tap for every trip and order, or to add a grocery trip. Limits come later.
+
+**Going shopping:** **✓ Done shopping** at the bottom asks for the receipt total and store, both optional (Skip saves nothing).
+
+**Database:** run `supabase/migrations/20261216000001_meals.sql` (safe to run twice).
+
+**Behind the scenes:** 202 tests, including who cooked, spending, copying a week, meal-prep leftovers, and the new tables' rules and privacy.
+
 ## 0.9.0: Cycle tracking (2026-12-14)
 
 **New: Cycle** 🌙, at the bottom of Home

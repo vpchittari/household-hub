@@ -7,7 +7,7 @@ Period and cycle tracking for the household. Everyone in the household can see i
 | Home card (below the Household card) | (Home page) | `CycleCard.tsx` |
 | Cycle page: this cycle, averages, log a day, past cycles | `/cycle` | `CycleScreen.tsx` |
 
-Shared pieces: `DayLog.tsx` (symptom & mood chips, with your own words via **＋ Add**), `Sheet.tsx` (bottom sheet).
+Shared pieces: `DayLog.tsx` (symptom & mood chips, with your own words via **＋ Add**), and the bottom sheet from `src/ui/Sheet.tsx`.
 
 **Home card.** Small round icon buttons: 🩸 period started, 🥚 ovulation, ❤️ sex, 🤕 symptoms. **Tap** logs today; **hold** (half a second) picks another day. A bubble shows the chance of ovulation today (low / medium / high). During a period the buttons are symptoms instead (cramps, back ache, leg ache, headache, tired, ＋ for the rest). When the period is late, the card turns slightly red.
 

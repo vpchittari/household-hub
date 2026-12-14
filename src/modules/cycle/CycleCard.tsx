@@ -9,7 +9,7 @@ import { PERIOD_QUICK, symptomInfo } from '../../core/cycle/symptoms'
 import { ymd } from '../../core/notes/dates'
 import { ErrorText } from '../../ui/ErrorText'
 import { Toast } from '../../ui/Toast'
-import { Sheet } from './Sheet'
+import { Sheet } from '../../ui/Sheet'
 import { SymptomChips } from './DayLog'
 
 const nice = (d: string) => format(parseISO(d), 'EEE MMM d')

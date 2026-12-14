@@ -2,6 +2,8 @@
 
 The Kitchen tab: what's in the fridge, freezer, pantry, spice rack, fruit bowl and anywhere else, with photos.
 
+**Food · Meals · Recipes** at the top (`KitchenTabs.tsx`): this module is Food; Meals and Recipes are the meals module (`src/modules/meals`).
+
 | Screen | Path | File |
 | --- | --- | --- |
 | Kitchen (Just shopped, Use soon, the six places) | `/kitchen` | `KitchenScreen.tsx` |
@@ -26,4 +28,4 @@ Shared pieces: `FoodTile.tsx` (tile, level bar, picture), `PhotoPicker.tsx` (cam
 
 **Tables:** `food_items`; photos in the private `food-photos` storage bucket. See `supabase/migrations/20261207000001_kitchen.sql` and `20261207000002_food_photos_storage.sql`.
 
-**Coming:** receipt scanning with Gemini, shopping list from what's low or out, recipes that use what you have.
+**Coming:** receipt scanning with Gemini, food tags ("iron"), recipes that use what you have.
