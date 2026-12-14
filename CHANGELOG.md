@@ -2,6 +2,20 @@
 
 One entry per weekly release, newest first.
 
+## 0.9.0: Cycle tracking (2026-12-14)
+
+**New: Cycle** 🌙, at the bottom of Home
+- **The card** says how many days until the next period (or which day of the period it is), the chance of ovulation today, and a **Today** tip on what to do and eat.
+- **Its look follows the cycle:** cozy night during the period 🌙, fresh spring after it 🌱, bright sun around ovulation ☀️, flirty pink before the next one 💗. It turns slightly red when the period is late.
+- **Quick buttons:** 🩸 period started, 🥚 ovulation, ❤️ sex, 🤕 symptoms. Tap for today; hold to pick another day. During a period they become symptom buttons (cramps, back ache, leg ache, headache, tired, ＋ for more, including mood). After 🩸 there's an Undo.
+- **Cycle page** (**Details ›**): this cycle's days as a strip, average cycle, average period and next period, a day log (move day by day to fill in anything missed), and past cycles. Tap a past cycle to change its dates or mark the start as an estimate.
+- **It learns:** predictions use the last 6 cycles, newer ones weighing more, so a change in rhythm shows up within a cycle or two. Estimated starts and missed months are shown but left out of the averages. Logged ovulations are used too.
+- Cycle data is never sent to the AI.
+
+**Database:** run `supabase/migrations/20261215000001_cycle.sql` (safe to run twice).
+
+**Behind the scenes:** 184 tests, including predictions checked against a real year of history, and the new tables' rules and privacy in the database.
+
 ## 0.8.0: Chore board, three shopping lists, fixes (2026-12-14)
 
 **New: Chores**

@@ -176,6 +176,18 @@ export type Database = {
         Update: Partial<FeedbackRow>
         Relationships: []
       }
+      cycle_periods: {
+        Row: CyclePeriodRow
+        Insert: Partial<CyclePeriodRow> & { household_id: string; start_on: string }
+        Update: Partial<CyclePeriodRow>
+        Relationships: []
+      }
+      cycle_days: {
+        Row: CycleDayRow
+        Insert: Partial<CycleDayRow> & { household_id: string; day: string; kind: CycleDayKind }
+        Update: Partial<CycleDayRow>
+        Relationships: []
+      }
       shopping_items: {
         Row: ShoppingItemRow
         Insert: Partial<ShoppingItemRow> & { household_id: string; name: string }
@@ -298,6 +310,33 @@ type FeedbackRow = {
   created_by: string | null
 }
 
+type CyclePeriodRow = {
+  id: string
+  household_id: string
+  /** 'YYYY-MM-DD' */
+  start_on: string
+  /** 'YYYY-MM-DD', or null: assume the usual length. */
+  end_on: string | null
+  /** The start date is a guess: shown, but not used for averages. */
+  estimated: boolean
+  created_at: string
+  created_by: string | null
+}
+
+export type CycleDayKind = 'ovulation' | 'sex' | 'symptom'
+
+type CycleDayRow = {
+  id: string
+  household_id: string
+  /** 'YYYY-MM-DD' */
+  day: string
+  kind: CycleDayKind
+  /** For symptoms: a key from core/cycle/symptoms.ts or your own words. '' otherwise. */
+  symptom: string
+  created_at: string
+  created_by: string | null
+}
+
 export type ShoppingListKey = 'grocery' | 'urgent' | 'wishlist'
 
 type ShoppingItemRow = {
@@ -398,3 +437,5 @@ export type Note = Database['public']['Tables']['notes']['Row']
 export type ShoppingItem = Database['public']['Tables']['shopping_items']['Row']
 export type Feedback = Database['public']['Tables']['feedback']['Row']
 export type PetSupply = Database['public']['Tables']['pet_supplies']['Row']
+export type CyclePeriod = Database['public']['Tables']['cycle_periods']['Row']
+export type CycleDay = Database['public']['Tables']['cycle_days']['Row']
