@@ -1,4 +1,5 @@
-import { Link } from 'react-router-dom'
+import { useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
 import { ChevronLeft, Plus } from 'lucide-react'
 import { isToday } from 'date-fns'
 import { useSupplies } from '../../core/cats/hooks'
@@ -6,15 +7,18 @@ import { useHousehold } from '../../core/household/HouseholdContext'
 import { useFoodItems } from '../../core/kitchen/hooks'
 import { useAddShopping, useShopping, useShoppingHistory } from '../../core/notes/hooks'
 import { buildSuggestions, type Suggestion } from '../../core/notes/shopping'
+import { buttonClass } from '../../ui/Button'
 import { Card } from '../../ui/Card'
 import { ErrorText } from '../../ui/ErrorText'
+import { TripSheet } from '../meals/TripSheet'
 import { ShoppingRow } from './ShoppingList'
 
 /**
  * /notes/shopping: the list to take to the store. Groceries plus anything
  * on "Get soon", then suggestions: kitchen food that's out or low, cat
  * supplies running out, and things you buy often. Tick things off as they
- * go in the cart.
+ * go in the cart. Done shopping asks for the receipt total and store (both
+ * optional) for food spending.
  */
 export function GoingShoppingScreen() {
   const { household } = useHousehold()
@@ -23,6 +27,8 @@ export function GoingShoppingScreen() {
   const food = useFoodItems(household.id)
   const supplies = useSupplies(household.id)
   const add = useAddShopping(household.id)
+  const navigate = useNavigate()
+  const [done, setDone] = useState(false)
 
   const forTheShop = (shopping.data ?? []).filter((i) => i.list !== 'wishlist')
   const toBuy = forTheShop.filter((i) => !i.bought_at).sort((a, b) => Number(b.list === 'urgent') - Number(a.list === 'urgent'))
@@ -74,6 +80,19 @@ export function GoingShoppingScreen() {
         )}
         <ErrorText error={add.error ?? food.error ?? supplies.error ?? history.error} />
       </Card>
+
+      <button type="button" onClick={() => setDone(true)} className={buttonClass('primary', 'w-full min-h-12')}>
+        ✓ Done shopping
+      </button>
+      {done && (
+        <TripSheet
+          title="Done shopping 🛒"
+          intro={`${inCart.length ? `${inCart.length} ${inCart.length === 1 ? 'thing' : 'things'} ticked off. ` : ''}Add the receipt? Both optional.`}
+          skipLabel="Skip"
+          onClose={() => setDone(false)}
+          onDone={() => navigate('/notes?show=buy')}
+        />
+      )}
 
       <Link to="/kitchen/add" className="block px-1 text-center text-sm font-semibold text-brand-700 underline">
         Back home? Put the groceries away in Kitchen

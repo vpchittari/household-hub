@@ -188,6 +188,24 @@ export type Database = {
         Update: Partial<CycleDayRow>
         Relationships: []
       }
+      meals: {
+        Row: MealRow
+        Insert: Partial<MealRow> & { household_id: string; name: string }
+        Update: Partial<MealRow>
+        Relationships: []
+      }
+      meal_slots: {
+        Row: MealSlotRow
+        Insert: Partial<MealSlotRow> & { household_id: string; day: string; slot: MealSlotKey }
+        Update: Partial<MealSlotRow>
+        Relationships: []
+      }
+      grocery_trips: {
+        Row: GroceryTripRow
+        Insert: Partial<GroceryTripRow> & { household_id: string }
+        Update: Partial<GroceryTripRow>
+        Relationships: []
+      }
       shopping_items: {
         Row: ShoppingItemRow
         Insert: Partial<ShoppingItemRow> & { household_id: string; name: string }
@@ -337,6 +355,67 @@ type CycleDayRow = {
   created_by: string | null
 }
 
+export type MealSlotKey = 'breakfast' | 'lunch' | 'dinner' | 'snacks'
+/** meal: items from the library · own: everyone fends for themselves. */
+export type MealSlotKind = 'meal' | 'delivery' | 'out' | 'leftovers' | 'own' | 'skipped'
+/** One thing on a plate: a meal from the library (or just a name). */
+export type MealItem = {
+  meal_id: string | null
+  name: string
+  icon: string | null
+  /** A member id when only they eat it; null = everyone. */
+  for: string | null
+  /** Leftovers of a meal-prep recipe cooked earlier. */
+  prep?: boolean
+}
+
+type MealRow = {
+  id: string
+  household_id: string
+  name: string
+  icon: string | null
+  cook_minutes: number | null
+  /** 1–10, like chores. */
+  effort: number | null
+  /** One ingredient per line. */
+  ingredients: string
+  notes: string
+  /** How many meals one cook makes (meal prep). */
+  makes: number
+  created_at: string
+  created_by: string | null
+}
+
+type MealSlotRow = {
+  id: string
+  household_id: string
+  /** 'YYYY-MM-DD' */
+  day: string
+  slot: MealSlotKey
+  kind: MealSlotKind
+  items: MealItem[]
+  /** Member ids. */
+  cooked_by: string[]
+  place: string | null
+  /** Delivery and eating out only. numeric comes back as a number or a string. */
+  cost: number | string | null
+  paid_by: string | null
+  split: boolean
+  updated_at: string
+  updated_by: string | null
+}
+
+type GroceryTripRow = {
+  id: string
+  household_id: string
+  /** 'YYYY-MM-DD' */
+  shopped_on: string
+  total: number | string | null
+  store: string | null
+  created_at: string
+  created_by: string | null
+}
+
 export type ShoppingListKey = 'grocery' | 'urgent' | 'wishlist'
 
 type ShoppingItemRow = {
@@ -439,3 +518,6 @@ export type Feedback = Database['public']['Tables']['feedback']['Row']
 export type PetSupply = Database['public']['Tables']['pet_supplies']['Row']
 export type CyclePeriod = Database['public']['Tables']['cycle_periods']['Row']
 export type CycleDay = Database['public']['Tables']['cycle_days']['Row']
+export type Meal = Database['public']['Tables']['meals']['Row']
+export type MealSlot = Database['public']['Tables']['meal_slots']['Row']
+export type GroceryTrip = Database['public']['Tables']['grocery_trips']['Row']
