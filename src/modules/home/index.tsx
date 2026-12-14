@@ -12,7 +12,7 @@ import { greeting, greetingEmoji } from './greeting'
  * The daily landing page: a greeting, then each module's banners (see
  * `HomeBanner` in module.ts; Notes puts the quick-note button and due
  * reminders there), then one card per module that offers one (`HomeCard`),
- * then the household and the cats.
+ * then the household and the cats, then any `HomeFooter` (the cycle card).
  */
 export default function HomeScreen() {
   const { member, household } = useHousehold()
@@ -75,6 +75,14 @@ export default function HomeScreen() {
           </p>
         )}
       </Card>
+
+      {enabledModules.map(({ id, HomeFooter }) =>
+        HomeFooter ? (
+          <Suspense key={id} fallback={null}>
+            <HomeFooter />
+          </Suspense>
+        ) : null,
+      )}
     </>
   )
 }

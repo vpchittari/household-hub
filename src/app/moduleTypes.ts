@@ -20,6 +20,10 @@ export type AppModule = {
   HomeBanner?: LazyExoticComponent<ComponentType>
   /** Optional card shown on the Home page. */
   HomeCard?: LazyExoticComponent<ComponentType>
+  /** Optional card at the very bottom of Home, under the household (e.g. the cycle). */
+  HomeFooter?: LazyExoticComponent<ComponentType>
+  /** false: no tab in the tab bar (the module is reached from Home). Default true. */
+  tab?: boolean
   /** false hides the tab and its Home card without deleting any code. */
   enabled: boolean
 }

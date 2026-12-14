@@ -28,7 +28,7 @@ function TabBar() {
       style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
     >
       <ul className="mx-auto flex max-w-md">
-        {enabledModules.map(({ id, label, path, icon: Icon }) => (
+        {enabledModules.filter((m) => m.tab !== false).map(({ id, label, path, icon: Icon }) => (
           <li key={id} className="flex-1">
             <NavLink
               to={path}
