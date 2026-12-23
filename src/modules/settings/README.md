@@ -6,7 +6,7 @@ Your picture, the cats, and household-level setup.
 | --- | --- | --- |
 | You | Add a photo (camera or library; Retake / Remove photo), or pick an emoji | `useSetProfilePhoto`, `useUpdateMember` |
 | Cats | List cats with their drawn face; change a cat's coat; add a cat with a coat | `usePets`, `useAddPet`, `useUpdatePet` |
-| Notes | Sort notes with Gemini on this phone (on/off) | `aiSortingOn`, `setAiSorting` in `core/notes/hooks.ts` |
+| Gemini | Sort notes and read receipts with Gemini on this phone (on/off) | `aiSortingOn`, `setAiSorting` in `core/notes/hooks.ts` |
 | Bugs & ideas | Write down a bug (with where it happened) or an idea; tick off when fixed; **Copy list** puts the open ones on the clipboard to paste into a Claude session | `core/feedback/hooks.ts` (`FeedbackCard.tsx`) |
 | Household | Rename the household; show and copy the invite code | `useRenameHousehold` |
 | Members | Everyone in the household with their picture | `useHouseholdMembers` |

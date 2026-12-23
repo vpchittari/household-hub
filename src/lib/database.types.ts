@@ -405,6 +405,18 @@ type MealSlotRow = {
   updated_by: string | null
 }
 
+export type ReceiptLineKind = 'food' | 'household' | 'cat' | 'other'
+/** One line of a scanned receipt. */
+export type ReceiptLine = {
+  /** A clean name, e.g. "Baby spinach". */
+  name: string
+  /** The receipt's own text, e.g. "ORG BABY SPINACH 5OZ". */
+  raw: string
+  quantity: number
+  price: number | null
+  kind: ReceiptLineKind
+}
+
 type GroceryTripRow = {
   id: string
   household_id: string
@@ -412,6 +424,11 @@ type GroceryTripRow = {
   shopped_on: string
   total: number | string | null
   store: string | null
+  tax: number | string | null
+  /** From a scanned receipt; empty otherwise. */
+  items: ReceiptLine[]
+  /** Photos in the private "receipts" bucket. */
+  receipt_paths: string[]
   created_at: string
   created_by: string | null
 }

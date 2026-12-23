@@ -1,10 +1,13 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { format, parseISO } from 'date-fns'
-import { X } from 'lucide-react'
+import { Camera, X } from 'lucide-react'
 import { useHousehold } from '../../core/household/HouseholdContext'
 import { useMeals, usePlanMany, useSaveMeal, useSaveSlot } from '../../core/meals/hooks'
 import { guessMealIcon } from '../../core/meals/icons'
 import { KINDS, mealCounts, money, parseMoney, prepTargets, slotLabel } from '../../core/meals/plan'
+import { aiSortingOn } from '../../core/notes/hooks'
+import { readReceipt, type Receipt } from '../../core/receipts/read'
+import { shrinkReceipt } from '../../lib/photos'
 import type { MealItem, MealSlot, MealSlotKey, MealSlotKind } from '../../lib/database.types'
 import { MemberAvatar } from '../../ui/Avatars'
 import { Button } from '../../ui/Button'
@@ -201,6 +204,14 @@ export function SlotSheet({ day, slot, current, onClose }: { day: string; slot: 
 
       {ordering && (
         <div className="space-y-3">
+          {aiSortingOn() && (
+            <ScanOrder
+              onRead={(r) => {
+                if (r.store) setPlace(r.store)
+                if (r.total != null) setCostText(r.total.toFixed(2))
+              }}
+            />
+          )}
           <div>
             <label htmlFor="meal-place" className="mb-1 block text-sm font-medium text-stone-700">
               From <span className="text-xs text-stone-400">optional</span>
@@ -273,5 +284,46 @@ export function SlotSheet({ day, slot, current, onClose }: { day: string; slot: 
         </button>
       )}
     </Sheet>
+  )
+}
+
+/** "📷 Scan receipt" for a delivery or restaurant order: Gemini fills in the place and the total (with tip). */
+function ScanOrder({ onRead }: { onRead: (r: Receipt) => void }) {
+  const input = useRef<HTMLInputElement>(null)
+  const [state, setState] = useState<'idle' | 'reading' | 'done'>('idle')
+  const [problem, setProblem] = useState<string | null>(null)
+  return (
+    <div>
+      <button
+        type="button"
+        disabled={state === 'reading'}
+        onClick={() => input.current?.click()}
+        className="flex w-full items-center justify-center gap-2 rounded-2xl border-[1.5px] border-dashed border-emerald-500 bg-emerald-50 py-2.5 text-sm font-extrabold text-emerald-800"
+      >
+        <Camera aria-hidden className="size-4" /> {state === 'reading' ? 'Reading the receipt… ✨' : state === 'done' ? 'Read ✓ · scan again' : 'Scan receipt'}
+      </button>
+      <input
+        ref={input}
+        type="file"
+        accept="image/*"
+        hidden
+        aria-label="Order receipt photo"
+        onChange={async (e) => {
+          const file = e.target.files?.[0]
+          e.target.value = ''
+          if (!file) return
+          setState('reading')
+          setProblem(null)
+          try {
+            onRead(await readReceipt([await shrinkReceipt(file)], 'order'))
+            setState('done')
+          } catch (err) {
+            setProblem(err instanceof Error ? err.message : String(err))
+            setState('idle')
+          }
+        }}
+      />
+      {problem && <p className="mt-1 text-sm text-rose-700">{problem}</p>}
+    </div>
   )
 }

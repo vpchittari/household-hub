@@ -35,7 +35,7 @@ Shared pieces: `NoteCard.tsx` (a note in a list, its facts line and checklist), 
 **Banners** show on Home from a note's banner day until it's done, most overdue first (up to three). **✓** marks it done, **💤** snoozes it to tomorrow, the weekend or next week. Things on the **Get soon** list show in their own banner, with a box to tick each off.
 
 **Shopping lists:** under the **To buy** filter, three tabs:
-- 🛒 **Groceries**: the next shop. **Going shopping** shows it (plus Get soon) with suggestions: kitchen food that's out or low, cat supplies on their last one, and things bought before. Tap **Add** to put one on the list. **✓ Done shopping** at the bottom asks for the receipt total and store (both optional) for food spending (see the meals module).
+- 🛒 **Groceries**: the next shop. **Going shopping** shows it (plus Get soon) with suggestions: kitchen food that's out or low, cat supplies on their last one, and things bought before. Tap **Add** to put one on the list. **✓ Done shopping** at the bottom asks for the receipt total and store (both optional) for food spending, or **📷 Scan the receipt** to fill it all in, put food away and tick off the list (see the meals module).
 - ⚡ **Get soon**: shown on Home until ticked off.
 - ✨ **Wishlist**: would be nice, no rush.
 

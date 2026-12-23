@@ -2,6 +2,20 @@
 
 One entry per weekly release, newest first.
 
+## 0.11.0: Receipt scanner (2026-12-23)
+
+**New: 📷 Scan a receipt** after shopping: in **Going shopping → ✓ Done shopping**, **Kitchen → Just shopped → From a receipt**, or **Food spending → Add a grocery trip**.
+- Take or choose a photo (up to 3 for a long receipt). Gemini reads the store, day, total, tax and every line, turned into plain names ("ORG BABY SPINACH 5OZ" → Baby spinach). Card numbers are skipped.
+- **Check it:** fix the store, day or total; a green ✓ says when the lines add up. Each line shows where it goes: **on list**, **restock**, **kitchen**, **cats: bought** or **skip**. Tap a line to fix its name, what it is, or where it's kept (fridge, freezer…). Untick anything you don't want put away.
+- **One save does it all:** the trip goes into food spending, food goes into the Kitchen (restocking what you have), the shopping list is ticked off, and cat litter or food is counted in Cats. **Undo** puts it all back.
+- **Food spending** marks scanned trips with 🧾 and the number of items; tap one to see the receipt photo and what went on groceries, household, cats and tax. Photos are private to your household.
+- **Delivery and eating out:** **Scan receipt** on the meal fills in where from and the cost with tip.
+- Typing the total yourself still works. With Gemini off (now **Settings → Gemini**, which covers notes and receipts), the scan buttons are hidden.
+
+**Database:** run `supabase/migrations/20261223000001_receipts.sql` (safe to run twice), and add the `read-receipt` edge function (docs/setup.md step 9).
+
+**Behind the scenes:** 219 tests, including reading and checking receipts, matching lines to the list, kitchen and cat supplies, the function, and the new columns' and photos' privacy.
+
 ## 0.10.0: Meal planning and food spending (2026-12-14)
 
 **New: Meals** 🍽️, in Kitchen (now **Food · Meals · Recipes** at the top)

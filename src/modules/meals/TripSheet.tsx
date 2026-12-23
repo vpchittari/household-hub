@@ -1,7 +1,12 @@
 import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { Camera } from 'lucide-react'
 import { useHousehold } from '../../core/household/HouseholdContext'
 import { useDeleteTrip, useSaveTrip } from '../../core/meals/hooks'
-import { money, parseMoney, ymd } from '../../core/meals/plan'
+import { dollars, money, parseMoney, ymd } from '../../core/meals/plan'
+import { aiSortingOn } from '../../core/notes/hooks'
+import { useReceiptPhotoUrls } from '../../core/receipts/hooks'
+import { breakdown } from '../../core/receipts/read'
 import type { GroceryTrip } from '../../lib/database.types'
 import { Button } from '../../ui/Button'
 import { ErrorText } from '../../ui/ErrorText'
@@ -11,9 +16,27 @@ import { Sheet } from '../../ui/Sheet'
 /**
  * A grocery trip: the receipt total and the store, both optional (an empty
  * trip isn't saved). Used after Going shopping, and to add or fix one from
- * Food spending.
+ * Food spending. A new trip offers 📷 Scan the receipt (`back` is where the
+ * receipt screen returns to); a scanned one shows its photos and breakdown.
  */
-export function TripSheet({ trip, title = 'Grocery trip 🛒', intro, skipLabel, onClose, onDone }: { trip?: GroceryTrip; title?: string; intro?: string; skipLabel?: string; onClose: () => void; onDone?: () => void }) {
+export function TripSheet({
+  trip,
+  title = 'Grocery trip 🛒',
+  intro,
+  skipLabel,
+  back = '/kitchen/meals/spending',
+  onClose,
+  onDone,
+}: {
+  trip?: GroceryTrip
+  title?: string
+  intro?: string
+  skipLabel?: string
+  back?: string
+  onClose: () => void
+  onDone?: () => void
+}) {
+  const navigate = useNavigate()
   const { household } = useHousehold()
   const save = useSaveTrip(household.id)
   const remove = useDeleteTrip(household.id)
@@ -38,6 +61,21 @@ export function TripSheet({ trip, title = 'Grocery trip 🛒', intro, skipLabel,
   return (
     <Sheet title={title} onClose={onClose}>
       {intro && <p className="-mt-2 text-sm text-stone-600">{intro}</p>}
+      {!trip && aiSortingOn() && (
+        <>
+          <button
+            type="button"
+            onClick={() => navigate('/kitchen/meals/receipt', { state: { back } })}
+            className="flex w-full items-center justify-center gap-2 rounded-2xl border-[1.5px] border-dashed border-emerald-500 bg-emerald-50 py-3.5 font-extrabold text-emerald-800"
+          >
+            <Camera aria-hidden className="size-5" /> Scan the receipt
+          </button>
+          <p className="-mt-2 text-center text-xs text-stone-500">Fills in the total, puts food away and ticks off the list.</p>
+          <p className="text-center text-xs font-semibold text-stone-400">or type it</p>
+        </>
+      )}
+      {/* ?. : trips saved before the receipts migration ran have neither */}
+      {trip && ((trip.receipt_paths?.length ?? 0) > 0 || (trip.items?.length ?? 0) > 0) && <ReceiptDetails trip={trip} />}
       <div className="grid grid-cols-2 gap-3">
         <MoneyField label="Receipt total" value={totalText} onChange={setTotalText} invalid={invalid} />
         <div>
@@ -77,5 +115,29 @@ export function TripSheet({ trip, title = 'Grocery trip 🛒', intro, skipLabel,
         </button>
       )}
     </Sheet>
+  )
+}
+
+/** A scanned trip: its receipt photos (tap to open full size) and what it was spent on. */
+function ReceiptDetails({ trip }: { trip: GroceryTrip }) {
+  const urls = useReceiptPhotoUrls(trip.receipt_paths)
+  const parts = breakdown(trip.items, money(trip.tax))
+  return (
+    <div className="flex gap-3">
+      {trip.receipt_paths.map((p, i) => {
+        const url = urls.data?.[p]
+        return url ? (
+          <a key={p} href={url} target="_blank" rel="noreferrer" className="shrink-0">
+            <img src={url} alt={`Receipt photo ${i + 1}`} className="h-24 w-16 rounded-lg object-cover object-top ring-1 ring-stone-200" />
+          </a>
+        ) : (
+          <span key={p} className="h-24 w-16 shrink-0 rounded-lg bg-stone-100" />
+        )
+      })}
+      <div className="min-w-0 text-xs leading-relaxed text-stone-600">
+        {trip.items.length > 0 && <p className="font-semibold text-stone-800">{trip.items.length} items</p>}
+        {parts.map((p) => `${p.label} ${dollars(p.amount)}`).join(' · ')}
+      </div>
+    </div>
   )
 }

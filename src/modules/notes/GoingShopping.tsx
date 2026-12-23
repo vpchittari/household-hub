@@ -89,6 +89,7 @@ export function GoingShoppingScreen() {
           title="Done shopping 🛒"
           intro={`${inCart.length ? `${inCart.length} ${inCart.length === 1 ? 'thing' : 'things'} ticked off. ` : ''}Add the receipt? Both optional.`}
           skipLabel="Skip"
+          back="/notes?show=buy"
           onClose={() => setDone(false)}
           onDone={() => navigate('/notes?show=buy')}
         />

@@ -9,6 +9,7 @@ The Kitchen tab: what's in the fridge, freezer, pantry, spice rack, fruit bowl a
 | Kitchen (Just shopped, Use soon, the six places) | `/kitchen` | `KitchenScreen.tsx` |
 | One place, e.g. the fridge | `/kitchen/:place` | `PlaceScreen.tsx` |
 | Just shopped (add groceries) | `/kitchen/add` (`?place=fridge` puts everything there) | `JustShopped.tsx` |
+| Just shopped → **📷 From a receipt** (when Gemini is on) | `/kitchen/meals/receipt` | `modules/meals/ReceiptScreen.tsx` |
 | One item: photo, how much is left, packs, details | `/kitchen/item/:itemId` | `FoodDetail.tsx` |
 | Card on Home (use soon) | (Home page) | `HomeCard.tsx` |
 

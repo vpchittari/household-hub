@@ -6,6 +6,7 @@ import { useHousehold } from '../../core/household/HouseholdContext'
 import { FOOD_CATALOG, categoryOf, foodDefaults, isFridgeOrFreezer, keepsDays } from '../../core/kitchen/foods'
 import { useFoodItems, usePutAway } from '../../core/kitchen/hooks'
 import { levelOf } from '../../core/kitchen/levels'
+import { aiSortingOn } from '../../core/notes/hooks'
 import { parseGroceryLine, parseGroceryList } from '../../core/kitchen/parse'
 import { isPlace, PLACES, placeOf, type PlaceKey } from '../../core/kitchen/places'
 import { sameFood, type GroceryDraft } from '../../core/kitchen/putAway'
@@ -139,6 +140,15 @@ export function JustShopped() {
         <h1 className="text-2xl font-bold">Just shopped 🛒</h1>
         <p className="text-sm text-stone-500">Type each thing and press return. "2 salmon" adds two.</p>
       </div>
+      {aiSortingOn() && (
+        <Link
+          to="/kitchen/meals/receipt"
+          state={{ back: '/kitchen' }}
+          className="flex items-center justify-center gap-2 rounded-2xl border-[1.5px] border-dashed border-emerald-500 bg-emerald-50 py-3 font-extrabold text-emerald-800"
+        >
+          <Camera aria-hidden className="size-5" /> From a receipt
+        </Link>
+      )}
 
       <Card>
         <form onSubmit={addTyped} role="search">
