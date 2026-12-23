@@ -1,6 +1,7 @@
 import { Route, Routes } from 'react-router-dom'
 import { MealLog } from './MealLog'
 import { MealsScreen } from './MealsScreen'
+import { ReceiptScreen } from './ReceiptScreen'
 import { RecipeForm, RecipesScreen } from './Recipes'
 import { SpendingScreen } from './SpendingScreen'
 
@@ -13,6 +14,7 @@ export default function MealsModule() {
       <Route path="recipes" element={<RecipesScreen />} />
       <Route path="recipes/:mealId" element={<RecipeForm />} />
       <Route path="spending" element={<SpendingScreen />} />
+      <Route path="receipt" element={<ReceiptScreen />} />
     </Routes>
   )
 }

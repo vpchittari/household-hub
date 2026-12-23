@@ -30,8 +30,16 @@ export function SpendingScreen() {
   const monthTrips = (trips.data ?? []).filter((t) => t.shopped_on <= to)
   const orders = (slots.data ?? []).filter((s) => s.kind === 'delivery' || s.kind === 'out')
   const rows = [
-    ...monthTrips.map((t) => ({ day: t.shopped_on, key: t.id, icon: '🛒', text: t.store || 'Groceries', amount: money(t.total), open: () => setTrip(t) })),
-    ...orders.map((s) => ({ day: s.day, key: s.id, icon: KINDS[s.kind as 'delivery' | 'out'].icon, text: s.place || KINDS[s.kind as 'delivery' | 'out'].label, amount: money(s.cost), open: () => setOrder(s) })),
+    ...monthTrips.map((t) => ({
+      day: t.shopped_on,
+      key: t.id,
+      icon: '🛒',
+      text: t.store || 'Groceries',
+      extra: [t.items?.length && `${t.items.length} items`, t.receipt_paths?.length && '🧾 receipt'].filter(Boolean).join(' · '),
+      amount: money(t.total),
+      open: () => setTrip(t),
+    })),
+    ...orders.map((s) => ({ day: s.day, key: s.id, icon: KINDS[s.kind as 'delivery' | 'out'].icon, text: s.place || KINDS[s.kind as 'delivery' | 'out'].label, extra: '', amount: money(s.cost), open: () => setOrder(s) })),
   ].sort((a, b) => b.day.localeCompare(a.day))
 
   return (
@@ -68,7 +76,10 @@ export function SpendingScreen() {
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-medium">{r.text}</span>
-                  <span className="block text-xs text-stone-500">{format(parseISO(r.day), 'EEE MMM d')}</span>
+                  <span className="block text-xs text-stone-500">
+                    {format(parseISO(r.day), 'EEE MMM d')}
+                    {r.extra && ` · ${r.extra}`}
+                  </span>
                 </span>
                 <span className={`font-bold ${r.amount == null ? 'text-sm font-medium text-stone-400' : ''}`}>{r.amount == null ? 'no cost yet' : dollars(r.amount)}</span>
               </button>

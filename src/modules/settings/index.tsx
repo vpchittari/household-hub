@@ -182,11 +182,11 @@ function CoatPicker({ value, onChange }: { value: string | null; onChange: (p: P
   )
 }
 
-/** The per-phone switch for sorting notes with Gemini. */
+/** The per-phone switch for Gemini: sorting notes and reading receipts. */
 function NotesCard() {
   const [on, setOn] = useState(aiSortingOn)
   return (
-    <Card title="Notes 🧠">
+    <Card title="Gemini ✨">
       <label className="flex items-start gap-3">
         <input
           type="checkbox"
@@ -198,11 +198,12 @@ function NotesCard() {
           className="mt-1 size-5 shrink-0 accent-brand-700"
         />
         <span>
-          <span className="block font-medium">Sort my notes with Gemini ✨</span>
+          <span className="block font-medium">Use Gemini for notes and receipts</span>
           <span className="block text-sm text-stone-500">
-            Smarter sorting of messy notes. The note's text is sent to Google. On Gemini's free tier, Google may use it to
-            improve its products and people there may read it, so switch this off if you'd rather keep notes on your phone
-            and in your database only. Off, your phone sorts notes itself. This setting is just for this phone.
+            Smarter sorting of messy notes, and reading receipt photos. The note's text and the receipt photos are sent to
+            Google. On Gemini's free tier, Google may use them to improve its products and people there may read them, so
+            switch this off if you'd rather keep them on your phone and in your database only. Off, your phone sorts notes
+            itself and you type receipt totals in. Cycle tracking is never sent. This setting is just for this phone.
           </span>
         </span>
       </label>

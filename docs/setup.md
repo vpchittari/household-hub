@@ -18,7 +18,7 @@ One-time setup for the free accounts the app needs: **Supabase** for the databas
 ## 2. Create the tables
 
 1. In the left sidebar, open **SQL Editor**, then click **New query**.
-2. Run each file in `supabase/migrations/` **in order, oldest first**: open the file in this repo, copy all of it, paste it into a new query, and click **Run**. So far there are thirteen:
+2. Run each file in `supabase/migrations/` **in order, oldest first**: open the file in this repo, copy all of it, paste it into a new query, and click **Run**. So far there are fourteen:
    - `20261204000001_households_members_pets.sql` (the tables and security rules)
    - `20261204000002_table_grants.sql` (lets the app reach those tables)
    - `20261205000001_tasks.sql` (chores, added in week 3)
@@ -32,6 +32,7 @@ One-time setup for the free accounts the app needs: **Supabase** for the databas
    - `20261214000001_shopping_lists.sql` (three shopping lists: groceries, get soon, wishlist)
    - `20261215000001_cycle.sql` (cycle tracking: periods and logged days)
    - `20261216000001_meals.sql` (meal planning, who cooked, food spending)
+   - `20261223000001_receipts.sql` (scanned receipts: their lines and tax, and a private bucket for the photos)
 3. Each should say "Success. No rows returned". Under **Table Editor** you'll now see `households`, `members` and `pets`.
 
 Every later week that changes the database adds a new numbered file in `supabase/migrations/`. Run each new file once, in order, the same way. (Files from week 4 on can safely be run twice; older ones stop with an "already exists" error, which means they already ran.)
@@ -108,21 +109,22 @@ Back in Supabase, go to **Authentication → URL Configuration**, set **Site URL
 
 **Optional, after both of you have joined:** in Supabase, go to **Authentication → Sign In / Providers** and turn off **Allow new users to sign up**. Strangers who find the address could only ever see their own empty household, but this shuts the door completely.
 
-## 9. Let Gemini sort your notes (optional)
+## 9. Let Gemini sort notes and read receipts (optional)
 
-Notes work without this: the app sorts them with its own simple rules. Gemini does a tidier job (titles, checklists, dates).
+Notes work without this: the app sorts them with its own simple rules. Gemini does a tidier job (titles, checklists, dates). It also reads receipt photos; without it, you type receipt totals in.
 
-**About privacy:** on Gemini's free tier, Google may use what you send to improve its products, and people at Google may read it. Only a note's text is sent (no photos or names). Either of you can turn this off on your own phone under **Settings → Notes**.
+**About privacy:** on Gemini's free tier, Google may use what you send to improve its products, and people at Google may read it. Only a note's text is sent (no note photos or names), and receipt photos when you scan one (Gemini is told to skip card numbers, and the app drops any it returns). Cycle tracking is never sent. Either of you can turn this off on your own phone under **Settings → Gemini**.
 
 1. **Get a key:** go to https://aistudio.google.com, sign in with a Google account, click **Get API key**, then **Create API key**. Copy it. It's free; no card needed.
 2. **Add the sorting function:** in Supabase, open **Edge Functions** in the left sidebar, then **Deploy a new function → Via Editor**. Name it exactly `sort-note`. Delete the sample code, paste in all of `supabase/functions/sort-note/index.ts` from this repo, and click **Deploy**.
-3. **Function settings:** on the function's **Details** page, turn **Verify JWT with legacy secret** off and save. The function checks that you're logged in itself, and this setting can wrongly refuse logins on newer projects.
+   Do the same for a second function named exactly `read-receipt`, pasting in `supabase/functions/read-receipt/index.ts`.
+3. **Function settings:** for each function, on its **Details** page, turn **Verify JWT with legacy secret** off and save. The function checks that you're logged in itself, and this setting can wrongly refuse logins on newer projects.
 4. **Add the key as a secret:** **Edge Functions → Secrets** (or **Project Settings → Edge Functions**). Add `GEMINI_API_KEY` with the key from step 1. The key stays on Supabase's servers; it's never in the app.
 5. Optional: add `GEMINI_MODEL` to use a different Gemini model. The default is `gemini-flash-lite-latest`, which has the most generous free allowance. If Google retires a model name, set this to a current one from https://ai.google.dev/gemini-api/docs/models.
 
-To check it works: write a quick note. Its card says "✨ sorting…" for a moment, and the note's page then says "sorted by Gemini ✨". If it doesn't, look under **Edge Functions → sort-note → Logs**.
+To check it works: write a quick note. Its card says "✨ sorting…" for a moment, and the note's page then says "sorted by Gemini ✨". For receipts: Kitchen → Just shopped → **📷 From a receipt**. If either doesn't work, look under **Edge Functions → sort-note** (or **read-receipt**) **→ Logs**.
 
-When `index.ts` changes in a later week, paste the new version into the function's **Code** tab and deploy again.
+When a function's `index.ts` changes in a later week, paste the new version into the function's **Code** tab and deploy again.
 
 ## 10. Keep the database types up to date (when tables change)
 

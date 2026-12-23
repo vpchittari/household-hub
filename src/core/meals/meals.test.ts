@@ -84,7 +84,7 @@ describe('who cooked', () => {
 })
 
 describe('food spending', () => {
-  const trip = (shopped_on: string, total: number | string | null): GroceryTrip => ({ id: shopped_on, household_id: 'h', shopped_on, total, store: null, created_at: '', created_by: null })
+  const trip = (shopped_on: string, total: number | string | null): GroceryTrip => ({ id: shopped_on, household_id: 'h', shopped_on, total, store: null, tax: null, items: [], receipt_paths: [], created_at: '', created_by: null })
   it('adds groceries, delivery and eating out for the month', () => {
     const s = spending(
       [
