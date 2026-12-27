@@ -1,0 +1,50 @@
+# Money: the local spending app
+
+A separate web page that runs on your own Mac. It reads your bank and card statements (CSV files), sorts every purchase into a category, shows where the money went, and uploads **one total per category per month** to the Household Hub for budgeting.
+
+**What stays on the Mac:** every transaction, store names, notes, personal spending, tags and income. They're kept in the browser (IndexedDB) and are never uploaded or committed to git.
+**What's shared** (in the household database): the store list (spellings and usual category, so both Macs sort the same way) and each person's monthly family totals.
+
+## One-time setup (each Mac)
+
+1. In Supabase, run `supabase/migrations/20261227000001_money.sql` once (SQL Editor → New query → paste → Run). Safe to run twice.
+2. Install [Node.js](https://nodejs.org) 22 or newer (the LTS installer).
+3. Get the code: `git clone https://github.com/vpchittari/household-hub.git`, or download it from GitHub as a ZIP and unzip it.
+4. In Terminal:
+
+```bash
+cd household-hub
+npm install
+```
+
+5. Make a file called `.env.local` in the `household-hub` folder with the same two values the Household Hub uses (docs/setup.md step 4):
+
+```
+VITE_SUPABASE_URL=https://xxxx.supabase.co
+VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
+```
+
+Never put the secret or service_role key here.
+
+## Each time
+
+```bash
+cd household-hub
+npm run money
+```
+
+Open http://localhost:4300 and log in with your Household Hub email and password. Press Ctrl+C in Terminal to stop it. To get updates: `git pull`, then `npm install`.
+
+## How to use it
+
+1. **Import:** drop in CSV files. Chase (Transaction Date, Post Date, Description, Category, Type, Amount, Memo), Amex (Date, Description, Amount) and the bank export (summary lines at the top are skipped) are recognized by their columns. For Chase, pick Prime or Reserve once; it's remembered by the card's last 4 digits in the file name. A whole year at once is fine, and overlapping files are fine: lines already imported are skipped.
+   - Card payments on the cards themselves are skipped. On the bank, credit card payments are **ignored** (already counted from the cards), Target card payments count as **Target**, and paychecks are **income** (never uploaded).
+2. **To sort:** anything the app can't place. Pick a category; tick **Always** to save the rule to the shared store list, which also sorts every past and future match. Stores like Venmo, Zelle, PayPal and Wawa are **always asked**.
+3. **Personal and tags:** in any transaction, choose **🔒 Personal** to keep it out of the family budget, and add tags like `#Mom` to see what went to whom (**Tags**).
+4. **Overview:** month or year, family / personal / both, by month and by category, and the stores you're watching (TJMaxx, HomeGoods). Click a category to see its purchases.
+5. **Upload:** each month's family totals. **Upload all** does every new or changed month at once. Uploading a month again replaces it. Unsorted purchases count as **Other** until sorted.
+6. **Back up** (Import screen) now and then: clearing the browser's data deletes the transactions. **Restore** brings a backup back.
+
+Sorting order: your fix → bank rules → the store list (spellings) → the store's category → the app it was paid through (DoorDash → Food Delivery, Toast → Dining) → Chase's own category → To sort.
+
+Code: `money/` (the page) and `src/core/money/` (reading files and sorting, tested).

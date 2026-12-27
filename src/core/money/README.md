@@ -1,0 +1,12 @@
+# core/money
+
+Logic for the local Money app (`money/`, see docs/money.md). No React and no network here, so it's all unit-tested (`money.test.ts`).
+
+| File | What it does |
+| --- | --- |
+| `categories.ts` | The category list, each with an icon and kind: `spend` (family budget), `income` (stays local) or `skip` (not counted). |
+| `csv.ts` | Reads a statement: finds the header row, tells Chase / Amex / bank apart by their columns, turns amounts into "money out" (purchases positive), skips card payments, and gives each line a stable id so re-importing never duplicates. |
+| `stores.ts` | The default store list with spellings, matching (`matchStore`), payment apps (`splitVia`: DoorDash, Toast, Square, PayPal…) and `cleanName` for unknown stores. |
+| `sort.ts` | `sortTx` decides store, category and personal for one line (your fix → bank rules → store → app → Chase's guess), and the totals: `familyTotals` (what's uploaded), `totalsBy`, `monthsIn`. |
+
+Database: `money_stores` (shared store list) and `budget_months` (each person's monthly family totals, written only through `replace_budget_month`). Migration `20261227000001_money.sql`, tests in `supabase/tests/money.test.ts`.

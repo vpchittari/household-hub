@@ -206,6 +206,18 @@ export type Database = {
         Update: Partial<GroceryTripRow>
         Relationships: []
       }
+      money_stores: {
+        Row: MoneyStoreRow
+        Insert: Partial<MoneyStoreRow> & { household_id: string; name: string }
+        Update: Partial<MoneyStoreRow>
+        Relationships: []
+      }
+      budget_months: {
+        Row: BudgetMonthRow
+        Insert: Partial<BudgetMonthRow> & { household_id: string; member_id: string; month: string; category: string; amount: number }
+        Update: Partial<BudgetMonthRow>
+        Relationships: []
+      }
       shopping_items: {
         Row: ShoppingItemRow
         Insert: Partial<ShoppingItemRow> & { household_id: string; name: string }
@@ -264,6 +276,10 @@ export type Database = {
       }
     }
     Functions: {
+      replace_budget_month: {
+        Args: { p_member: string; p_month: string; p_totals: Record<string, number> }
+        Returns: undefined
+      }
       create_household: {
         Args: { p_household_name: string; p_display_name: string }
         Returns: string
@@ -417,6 +433,30 @@ export type ReceiptLine = {
   kind: ReceiptLineKind
 }
 
+/** The Money app's shared store list (see src/core/money/stores.ts). */
+type MoneyStoreRow = {
+  id: string
+  household_id: string
+  name: string
+  aliases: string[]
+  category: string | null
+  ask: boolean
+  watch: boolean
+  updated_at: string
+  created_by: string | null
+}
+
+/** One person's family spending for a category in a month, uploaded from the Money app. */
+type BudgetMonthRow = {
+  household_id: string
+  member_id: string
+  /** 'YYYY-MM-01' */
+  month: string
+  category: string
+  amount: number | string
+  uploaded_at: string
+}
+
 type GroceryTripRow = {
   id: string
   household_id: string
@@ -538,3 +578,5 @@ export type CycleDay = Database['public']['Tables']['cycle_days']['Row']
 export type Meal = Database['public']['Tables']['meals']['Row']
 export type MealSlot = Database['public']['Tables']['meal_slots']['Row']
 export type GroceryTrip = Database['public']['Tables']['grocery_trips']['Row']
+export type MoneyStore = MoneyStoreRow
+export type BudgetMonth = BudgetMonthRow

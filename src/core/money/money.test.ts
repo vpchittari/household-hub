@@ -1,0 +1,155 @@
+import { describe, expect, it } from 'vitest'
+import { cardDigits, parseAmount, parseCsv, parseDate, readStatement, type Tx } from './csv'
+import { cleanName, DEFAULT_STORES, hasAlias, matchStore, splitVia } from './stores'
+import { familyTotals, parseTags, sortTx, totalsBy } from './sort'
+
+const BANK = [
+  'Date\tABA Num\tCurrency\tAccount Num\tAccount Name\tBeginning Balance\tDeposits and Other Credits\tChecks and Other Debits\tEnding Balance',
+  '11/13/2026\tXxxxxx\tUSD\tXxxxxx\tSIMPLY RIGHT CHECKING\t1000\t1000\t-1000\t0',
+  '',
+  'Date\tABA Num\tCurrency\tAccount Num\tAccount Name\tDescription\tBAI Code\tAmount\tSerial Num\tRef Num',
+  '11/12/2026\tXxxxxx\tUSD\tXxxxxx\tSIMPLY RIGHT CHECKING\tTARGET CARD SRVC PAYMENT\t\t-10.00\tXxxxxx\t',
+  '11/13/2026\tXxxxxx\tUSD\tXxxxxx\tSIMPLY RIGHT CHECKING\tCHASE CREDIT CRD AUTOPAY\t\t-512.40\t\t',
+  '11/14/2026\tXxxxxx\tUSD\tXxxxxx\tSIMPLY RIGHT CHECKING\tACME CORP PAYROLL\t\t3120.00\t\t',
+  '11/18/2026\tXxxxxx\tUSD\tXxxxxx\tSIMPLY RIGHT CHECKING\tVENMO PAYMENT 1043882\t\t-25.00\t\t',
+].join('\n')
+
+const CHASE = [
+  'Transaction Date,Post Date,Description,Category,Type,Amount,Memo',
+  '11/12/2026,11/13/2026,AMAZON MKTPL*513FZ2UR0,Shopping,Sale,-26.20,gloves + pet spray + bathroom cleaner',
+  '11/12/2026,11/13/2026,AMAZON MKTPL*5Q2W38YN1,Shopping,Sale,-14.83,faux nose ring',
+  '11/20/2026,11/21/2026,"TST*BAWARCHI INDIAN - MA",Food & Drink,Sale,-62.40,',
+  '11/21/2026,11/22/2026,DD *DOORDASH RISINGSUN,Food & Drink,Sale,-34.18,',
+  '11/22/2026,11/22/2026,Payment Thank You-Mobile,,Payment,500.00,',
+  '11/23/2026,11/24/2026,COFFEE CART,Food & Drink,Sale,-4.50,',
+  '11/23/2026,11/24/2026,COFFEE CART,Food & Drink,Sale,-4.50,',
+  '11/25/2026,11/26/2026,AMAZON MKTPL*RETURN,Shopping,Return,10.00,',
+].join('\r\n')
+
+const AMEX = ['Date,Description,Amount', "11/22/2026,TJ'S MAX #0412 PHILADELPHIA PA,48.97", '11/15/2026,PAYPAL *STEAM GAMES,19.99', '11/28/2026,AUTOPAY PAYMENT - THANK YOU,-300.00', '11/09/2026,WAWA 8113 PHILADELPHIA,41.06'].join('\n')
+
+describe('reading files', () => {
+  it('parses CSV and tab files, with quotes', () => {
+    expect(parseCsv('a,"b, c","say ""hi"""\n1,2,3\n')).toEqual([
+      ['a', 'b, c', 'say "hi"'],
+      ['1', '2', '3'],
+    ])
+    expect(parseCsv('a\tb\n1\t2')).toEqual([
+      ['a', 'b'],
+      ['1', '2'],
+    ])
+    expect(parseDate('11/2/26')).toBe('2026-11-02')
+    expect(parseDate('2026-11-02')).toBe('2026-11-02')
+    expect(parseDate('13/40/2026')).toBeNull()
+    expect(parseAmount('$1,234.50')).toBe(1234.5)
+    expect(parseAmount('(5.00)')).toBe(-5)
+    expect(parseAmount('abc')).toBeNull()
+    expect(cardDigits('Chase7731_Activity20261201.CSV')).toBe('7731')
+  })
+
+  it("reads the bank's file: skips the summary lines, money out is positive", () => {
+    const st = readStatement(BANK, 'export.csv')
+    expect(st.format).toBe('bank')
+    expect(st.txs.map((t) => [t.account, t.date, t.raw, t.amount])).toEqual([
+      ['Bank', '2026-11-12', 'TARGET CARD SRVC PAYMENT', 10],
+      ['Bank', '2026-11-13', 'CHASE CREDIT CRD AUTOPAY', 512.4],
+      ['Bank', '2026-11-14', 'ACME CORP PAYROLL', -3120],
+      ['Bank', '2026-11-18', 'VENMO PAYMENT 1043882', 25],
+    ])
+    expect([st.from, st.to]).toEqual(['2026-11-12', '2026-11-18'])
+  })
+
+  it('reads Chase: memo kept, card payments skipped, two identical coffees kept apart', () => {
+    const st = readStatement(CHASE, 'Chase7731.csv', 'Prime')
+    expect(st.format).toBe('chase')
+    expect(st.payments).toBe(1)
+    expect(st.txs).toHaveLength(7)
+    expect(st.txs[0]).toMatchObject({ account: 'Prime', amount: 26.2, memo: 'gloves + pet spray + bathroom cleaner', bankCategory: 'Shopping' })
+    expect(st.txs.at(-1)!.amount).toBe(-10) // a return
+    const coffees = st.txs.filter((t) => t.raw === 'COFFEE CART')
+    expect(new Set(coffees.map((t) => t.id)).size).toBe(2)
+    // The same file again gives the same ids, so nothing is added twice.
+    expect(readStatement(CHASE, 'again.csv', 'Prime').txs.map((t) => t.id)).toEqual(st.txs.map((t) => t.id))
+  })
+
+  it('reads Amex: purchases are plus, autopay skipped', () => {
+    const st = readStatement(AMEX, 'activity.csv')
+    expect(st.format).toBe('amex')
+    expect(st.payments).toBe(1)
+    expect(st.txs.map((t) => t.amount)).toEqual([48.97, 19.99, 41.06])
+  })
+
+  it('says clearly when a file is not a statement', () => {
+    expect(() => readStatement('name,age\nbo,3', 'people.csv')).toThrow(/couldn't find the columns/)
+  })
+})
+
+describe('stores', () => {
+  it('matches spellings, ignoring spaces, dots and apostrophes', () => {
+    for (const raw of ['TJMAXX #123', 'TJ MAXX PHILA', 'T.J. MAXX', "TJ'S MAX #0412 PHILADELPHIA PA"]) expect(matchStore(raw, DEFAULT_STORES)?.name).toBe('TJMaxx')
+    expect(matchStore('UBER *EATS PENDING', DEFAULT_STORES)?.name).toBe('UberEats')
+    expect(matchStore('UBER *TRIP HELP.UBER.COM', DEFAULT_STORES)?.name).toBe('Uber')
+    expect(matchStore("CHICK-FIL-A #0123", DEFAULT_STORES)?.name).toBe('ChickfilA')
+    expect(hasAlias('CVS/PHARMACY #1234', 'CVS')).toBe(true)
+    expect(hasAlias('ACVSX STORE', 'CVS')).toBe(false)
+    expect(hasAlias('STORE 12A', '2A')).toBe(false)
+  })
+  it('finds the place behind an app', () => {
+    expect(splitVia('DD *DOORDASH RISINGSUN')).toEqual({ via: 'DoorDash', rest: 'RISINGSUN', viaCategory: 'Food Delivery' })
+    expect(splitVia('TST*BAWARCHI INDIAN - MA')).toMatchObject({ via: 'Toast', rest: 'BAWARCHI INDIAN - MA' })
+    expect(splitVia('PAYPAL *STEAM GAMES')).toMatchObject({ via: 'PayPal', rest: 'STEAM GAMES' })
+    expect(splitVia('DOORDASH*')).toMatchObject({ via: null, rest: 'DoorDash' })
+    expect(cleanName('BAWARCHI INDIAN - MA')).toBe('Bawarchi Indian')
+    expect(cleanName('WAWA 8113 PHILADELPHIA')).toBe('Wawa')
+    expect(cleanName('STEAM GAMES')).toBe('Steam Games')
+  })
+})
+
+describe('sorting', () => {
+  const all = [...readStatement(BANK, 'b.csv').txs, ...readStatement(CHASE, 'c.csv', 'Prime').txs, ...readStatement(AMEX, 'a.csv').txs]
+  const find = (raw: string) => all.find((t) => t.raw.startsWith(raw))!
+  const sorted = (t: Tx) => sortTx(t, DEFAULT_STORES)
+
+  it('sorts by bank rules, stores, apps and Chase’s guess', () => {
+    const pick = (raw: string) => {
+      const s = sorted(find(raw))
+      return [s.store, s.via, s.category, s.how]
+    }
+    expect(pick('TARGET CARD')).toEqual(['Target card', null, 'Target', 'bank'])
+    expect(pick('CHASE CREDIT')).toEqual(['Credit card payment', null, 'Credit Card Payment', 'bank'])
+    expect(pick('ACME CORP PAYROLL')).toEqual(['Paycheck', null, 'Paycheck', 'bank'])
+    expect(pick('VENMO')).toEqual(['Venmo', null, null, 'none'])
+    expect(sorted(find('VENMO')).ask).toBe(true)
+    expect(pick('AMAZON MKTPL*513')).toEqual(['Amazon', null, 'Shopping', 'store'])
+    expect(pick('TST*')).toEqual(['Bawarchi Indian', 'Toast', 'Dining', 'app'])
+    expect(pick('DD *')).toEqual(['Risingsun', 'DoorDash', 'Food Delivery', 'app'])
+    expect(pick("TJ'S")).toEqual(['TJMaxx', null, 'Thrifting', 'store'])
+    expect(pick('PAYPAL')).toEqual(['Steam Games', 'PayPal', null, 'none'])
+    expect(pick('WAWA')).toEqual(['Wawa', null, null, 'none'])
+    expect(pick('COFFEE CART')).toEqual(['Coffee Cart', null, 'Dining', 'chase'])
+  })
+
+  it('what you fix wins: store, category, personal, tags', () => {
+    const t = { ...find("TJ'S"), fix: { category: 'Gifts', personal: true, tags: ['Sister'], note: 'sweater' } }
+    expect(sorted(t)).toMatchObject({ store: 'TJMaxx', category: 'Gifts', personal: true, tags: ['Sister'], note: 'sweater', how: 'you' })
+    const renamed = sortTx({ ...find('PAYPAL'), fix: { store: 'Steam' } }, [...DEFAULT_STORES, { name: 'Steam', aliases: ['STEAM GAMES'], category: 'Entertainment', ask: false, watch: false }])
+    expect(renamed).toMatchObject({ store: 'Steam', via: 'PayPal', category: 'Entertainment', how: 'store' })
+  })
+
+  it('adds up family spending per category: no personal, no income or payments, unsorted as Other, refunds subtract', () => {
+    const rows = all.map((t) => sortTx(t.raw.includes('5Q2W38YN1') ? { ...t, fix: { personal: true } } : t, DEFAULT_STORES))
+    expect(familyTotals(rows, '2026-11')).toEqual({
+      Target: 10,
+      Other: 25 + 19.99 + 41.06, // Venmo, Steam, Wawa: not sorted yet
+      Shopping: 26.2 - 10, // the return
+      Dining: 62.4 + 4.5 + 4.5,
+      'Food Delivery': 34.18,
+      Thrifting: 48.97,
+    })
+    expect(totalsBy(rows.filter((r) => r.store === 'Amazon'), (r) => r.store)).toEqual([{ key: 'Amazon', amount: 31.03, count: 3 }])
+  })
+
+  it('tidies tags', () => {
+    expect(parseTags('#mom, Sister  #MOM gift')).toEqual(['Mom', 'Sister', 'Gift'])
+  })
+})

@@ -2,6 +2,19 @@
 
 One entry per weekly release, newest first.
 
+## 0.12.0: Money, a spending app for your Mac (2026-12-27)
+
+**New: Money** 💸, a separate page that runs on each of your Macs (`npm run money`, see docs/money.md).
+- **Import** Chase, Amex and bank CSVs, a whole year at once. Overlapping files are fine; lines already in are skipped. Card payments are skipped, the bank's credit card payments are ignored (already counted from the cards), Target card payments count as Target, and paychecks stay local.
+- **Sorting** by your shared store list (TJMaxx and its many spellings, DoorDash and Toast purchases, PayPal…). **To sort** shows the rest; tick **Always** once and every past and future match is sorted, on both Macs. Venmo, Zelle, PayPal and Wawa are always asked.
+- **Personal** purchases stay out of the family budget, and **tags** (#Mom, #gift) total what went to whom.
+- **Overview:** by month and category, family / personal / both, and the stores you watch (TJMaxx, HomeGoods). **Stores** and **Tags** screens too.
+- **Upload** sends one total per category per month to the Household Hub, all new or changed months at once. Transactions, notes, personal spending, tags and income never leave the Mac. **Back up** and **Restore** on the Import screen.
+
+**Database:** run `supabase/migrations/20261227000001_money.sql` (safe to run twice).
+
+**Behind the scenes:** 234 tests, including reading all three statement formats, sorting, totals, and the new tables' privacy.
+
 ## 0.11.0: Receipt scanner (2026-12-23)
 
 **New: 📷 Scan a receipt** after shopping: in **Going shopping → ✓ Done shopping**, **Kitchen → Just shopped → From a receipt**, or **Food spending → Add a grocery trip**.
