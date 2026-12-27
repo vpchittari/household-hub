@@ -45,7 +45,9 @@ export function MoneyProvider({ session, children }: { session: Session; childre
     if (data.length === 0) {
       // First time: start from your usual stores.
       const { error: seedError } = await supabase.from('money_stores').insert(DEFAULT_STORES.map((s) => ({ ...s, household_id: householdId })))
-      if (seedError) throw seedError
+      // 23505: another load (React's dev double start, or the other Mac) seeded at the same moment.
+      // The insert is one statement, so theirs went in whole and ours added nothing: just read it.
+      if (seedError && seedError.code !== '23505') throw seedError
       return loadStores(householdId)
     }
     setStores(data.map(toStore))
