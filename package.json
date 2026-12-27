@@ -1,7 +1,7 @@
 {
   "name": "household-hub",
   "private": true,
-  "version": "0.11.0",
+  "version": "0.12.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -10,7 +10,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "icons": "pwa-assets-generator"
+    "icons": "pwa-assets-generator",
+    "money": "vite --config money/vite.config.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",
