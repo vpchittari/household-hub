@@ -231,4 +231,14 @@ describe('cards, fees, credits and split purchases', () => {
     ])
     expect(familyTotals(parts, '2026-11')).toEqual({ Household: 11, Cats: 9.2, Shopping: 6 })
   })
+
+  it('a purchase you wrote "return" on goes to Returns, and its refund cancels it out', () => {
+    const buy: Tx = { ...tx('AMAZON MKTPL*0M94Y6MS3', 6.35, '2026-12-02', 'Prime'), memo: 'match sticker paper (return)' }
+    const other = tx('AMAZON MKTPL*5Q2W38YN1', 6.35, '2026-12-03', 'Prime')
+    const refund = tx('AMAZON MKTPL*0M94Y6MS3', -6.35, '2026-12-10', 'Prime')
+    const rows = sortAll([buy, other, refund], stores)
+    expect(rows[0]).toMatchObject({ category: 'Returns', how: 'rule' })
+    expect(rows[2]).toMatchObject({ category: 'Returns', credit: { for: buy.id } })
+    expect(familyTotals(rows, '2026-12')).toEqual({ Shopping: 6.35 })
+  })
 })

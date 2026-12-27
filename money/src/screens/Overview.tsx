@@ -25,6 +25,8 @@ export function Overview({ go }: { go: Go }) {
   const personal = period.filter((r) => isSpend(r) && r.personal)
   const income = period.filter((r) => categoryOf(r.category)?.kind === 'income')
   const skipped = period.filter((r) => categoryOf(r.category)?.kind === 'skip')
+  // Returns and their refunds cancel out; what's left is still to come back (over all time, refunds can land next month).
+  const returnsDue = sum(rows.filter((r) => r.category === 'Returns'))
 
   const yearMonths = useMemo(() => Array.from({ length: 12 }, (_, i) => `${year}-${String(i + 1).padStart(2, '0')}`), [year])
   const lastWithData = yearMonths.filter((m) => rows.some((r) => monthOf(r.date) === m)).at(-1) ?? `${year}-01`
@@ -97,7 +99,8 @@ export function Overview({ go }: { go: Go }) {
         <Card>
           <p className="text-sm font-bold text-stone-600">Not counted</p>
           <p className="text-[26px] font-extrabold text-stone-400">{money(sum(skipped.filter((r) => r.amount > 0)))}</p>
-          <p className="text-xs text-stone-500">card payments, transfers, investments</p>
+          <p className="text-xs text-stone-500">card payments, transfers, investments, returns</p>
+          {returnsDue > 0 && <p className="mt-1 text-xs font-bold text-amber-800">↩️ {money(returnsDue)} in returns not refunded yet</p>}
         </Card>
       </div>
 
