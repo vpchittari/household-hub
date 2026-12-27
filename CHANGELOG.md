@@ -2,6 +2,11 @@
 
 One entry per weekly release, newest first.
 
+## 0.12.3: Money: Credits category, sort by amount (2026-12-27)
+
+- **🎟️ Credits:** the card's own credits and offers (Peloton credit, Dining credit, "Offer:…") now go in their own category, which takes them off the family total. Each still shows the purchase it's for. A store's refund still comes off that purchase's category.
+- **Sort transactions** by **Amount** or **Date**: click the column name, and again to flip.
+
 ## 0.12.2: Money: returns (2026-12-27)
 
 - **↩️ Returns:** a new category for things you're sending back. It isn't counted in the budget, since the money comes back. Writing "return" in the Chase memo puts a purchase there by itself. The refund is matched to the return first and cancels it out, and the Overview shows how much in returns hasn't been refunded yet.

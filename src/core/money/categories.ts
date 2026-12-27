@@ -33,6 +33,8 @@ export const CATEGORIES: Category[] = [
   { name: 'Gifts', icon: '🎁', kind: 'spend' },
   { name: 'Donations', icon: '💝', kind: 'spend' },
   { name: 'Fees', icon: '🏦', kind: 'spend' },
+  // Statement credits and offers from a card (Peloton credit, Dining credit): minus amounts, so they take off the family total.
+  { name: 'Credits', icon: '🎟️', kind: 'spend' },
   { name: 'Other', icon: '📦', kind: 'spend' },
   { name: 'Paycheck', icon: '💰', kind: 'income' },
   // Something you're sending back: not spending, since the money comes back. The refund is matched to it.

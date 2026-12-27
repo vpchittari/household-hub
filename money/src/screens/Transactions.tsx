@@ -19,9 +19,10 @@ export function Transactions({ initial, sorting = false }: { initial: TxFilter; 
   const years = [...new Set(months.map((m) => m.slice(0, 4)))]
   const accounts = [...new Set(rows.map((r) => r.account))].sort()
 
+  const [order, setOrder] = useState<{ by: 'date' | 'amount'; down: boolean }>({ by: 'date', down: true })
   const shown = useMemo(() => {
     const q = f.search?.trim().toLowerCase()
-    return rows.filter(
+    const list = rows.filter(
       (r) =>
         (!sorting || r.category === null) &&
         (!f.month || r.date.startsWith(f.month)) &&
@@ -31,7 +32,9 @@ export function Transactions({ initial, sorting = false }: { initial: TxFilter; 
         (!f.account || r.account === f.account) &&
         (!q || [r.raw, r.store, r.memo, r.note, r.via ?? '', ...r.tags].some((s) => s.toLowerCase().includes(q))),
     )
-  }, [rows, f, sorting])
+    const by = order.by === 'amount' ? (a: Sorted, b: Sorted) => a.amount - b.amount : (a: Sorted, b: Sorted) => a.date.localeCompare(b.date)
+    return list.sort((a, b) => (order.down ? -1 : 1) * by(a, b) || b.date.localeCompare(a.date))
+  }, [rows, f, sorting, order])
   const byId = useMemo(() => new Map(rows.map((r) => [r.id, r])), [rows])
   const current = byId.get(selected ?? '') ?? null
 
@@ -92,11 +95,19 @@ export function Transactions({ initial, sorting = false }: { initial: TxFilter; 
           <table className="w-full text-sm" aria-label={sorting ? 'To sort' : 'Transactions'}>
             <thead>
               <tr className="text-left text-[11px] tracking-wider text-stone-500 uppercase">
-                <th className="px-2 py-2">Date</th>
+                <th className="px-2 py-2" aria-sort={order.by === 'date' ? (order.down ? 'descending' : 'ascending') : 'none'}>
+                  <button type="button" className="whitespace-nowrap uppercase" onClick={() => setOrder({ by: 'date', down: order.by === 'date' ? !order.down : true })}>
+                    Date {order.by === 'date' ? (order.down ? '↓' : '↑') : ''}
+                  </button>
+                </th>
                 <th className="px-2">What</th>
                 <th className="px-2">Card</th>
                 <th className="px-2">Category</th>
-                <th className="px-2 text-right">Amount</th>
+                <th className="px-2 text-right" aria-sort={order.by === 'amount' ? (order.down ? 'descending' : 'ascending') : 'none'}>
+                  <button type="button" className="whitespace-nowrap uppercase" onClick={() => setOrder({ by: 'amount', down: order.by === 'amount' ? !order.down : true })}>
+                    Amount {order.by === 'amount' ? (order.down ? '↓' : '↑') : '↕'}
+                  </button>
+                </th>
               </tr>
             </thead>
             <tbody>

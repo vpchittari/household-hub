@@ -57,9 +57,10 @@ export function MonthBars({ months, selected, onPick }: { months: { key: string;
 
 /** Categories as horizontal bars, biggest first. */
 export function CategoryBars({ items, onPick, limit = 12 }: { items: { key: string; icon: string; amount: number }[]; onPick?: (key: string) => void; limit?: number }) {
-  const shown = items.slice(0, limit)
-  const rest = items.slice(limit)
-  const max = Math.max(1, ...shown.map((i) => i.amount))
+  const plus = items.filter((i) => i.amount >= 0)
+  const shown = [...plus.slice(0, limit), ...items.filter((i) => i.amount < 0)]
+  const rest = plus.slice(limit)
+  const max = Math.max(1, ...shown.map((i) => Math.abs(i.amount)))
   return (
     <ul className="space-y-1.5" aria-label="By category">
       {shown.map((i) => (
@@ -69,9 +70,9 @@ export function CategoryBars({ items, onPick, limit = 12 }: { items: { key: stri
               <span aria-hidden>{i.icon}</span> {i.key}
             </span>
             <span className="h-3 rounded bg-stone-100">
-              <span className="block h-3 rounded bg-brand-700" style={{ width: `${Math.max(0, (i.amount / max) * 100)}%` }} />
+              <span className={`block h-3 rounded ${i.amount < 0 ? 'bg-emerald-500' : 'bg-brand-700'}`} style={{ width: `${(Math.abs(i.amount) / max) * 100}%` }} />
             </span>
-            <span className="text-right font-bold">{money(i.amount)}</span>
+            <span className={`text-right font-bold ${i.amount < 0 ? 'text-emerald-700' : ''}`}>{money(i.amount)}</span>
           </button>
         </li>
       ))}
