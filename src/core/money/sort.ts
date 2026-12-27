@@ -24,6 +24,8 @@ export type Sorted = Tx & {
   credit?: { for: string | null; guessed: boolean }
 }
 
+const RETURN_MEMO = /\breturn(s|ed|ing)?\b/i
+
 /** Lines that are the same on every card and bank, checked before the store list. */
 const RULES: { re: RegExp; store?: string; category: string }[] = [
   {
@@ -77,6 +79,8 @@ export function sortTx(tx: Tx, stores: Store[]): Sorted {
 
   const out = (category: string | null, how: Sorted['how'], ask = false): Sorted => ({ ...tx, ...base, store, via, category, how, ask })
   if (fix.category) return out(fix.category, 'you')
+  // You wrote "return" in the card's memo (Chase): it's going back.
+  if (tx.amount > 0 && RETURN_MEMO.test(tx.memo)) return out('Returns', 'rule')
   if (rule) return out(rule.category, 'rule')
   if (bankRule) return out(bankRule.category, 'bank')
   if (matched?.ask) return out(null, 'none', true)
@@ -110,6 +114,8 @@ export function creditCandidates(credit: Sorted, rows: Sorted[]): { row: Sorted;
       let score = words.filter((w) => hay.has(w)).length * 3
       if (Math.abs(r.amount - back) < 0.005) score += 2
       else if (r.amount >= back) score += 0.5
+      // A refund most likely is for something you marked as a return.
+      if (r.category === 'Returns') score += 1.5
       score -= daysBefore(credit.date, r.date) / 62
       return { row: r, score }
     })

@@ -2,6 +2,10 @@
 
 One entry per weekly release, newest first.
 
+## 0.12.2: Money: returns (2026-12-27)
+
+- **↩️ Returns:** a new category for things you're sending back. It isn't counted in the budget, since the money comes back. Writing "return" in the Chase memo puts a purchase there by itself. The refund is matched to the return first and cancels it out, and the Overview shows how much in returns hasn't been refunded yet.
+
 ## 0.12.1: Money: credits, fees, split purchases, more cards (2026-12-27)
 
 - **Money back** (statement credits, offers, refunds) is matched to the purchase it's for, on the same card in the two months before: Peloton credit → the Peloton charge, Dining credit → a recent dining purchase. It comes off that category. Guesses say "(guessed)"; open one to pick another purchase, or none.

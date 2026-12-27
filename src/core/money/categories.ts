@@ -6,7 +6,7 @@
  *   spend   counts as spending (family unless a purchase is marked personal)
  *   income  money in, e.g. paychecks: shown on the Mac, never uploaded
  *   skip    not spending at all: card payments (already counted from the
- *           cards), investments, transfers between your own accounts
+ *           cards), returns, investments, transfers between your own accounts
  */
 export type CategoryKind = 'spend' | 'income' | 'skip'
 export type Category = { name: string; icon: string; kind: CategoryKind }
@@ -35,6 +35,8 @@ export const CATEGORIES: Category[] = [
   { name: 'Fees', icon: '🏦', kind: 'spend' },
   { name: 'Other', icon: '📦', kind: 'spend' },
   { name: 'Paycheck', icon: '💰', kind: 'income' },
+  // Something you're sending back: not spending, since the money comes back. The refund is matched to it.
+  { name: 'Returns', icon: '↩️', kind: 'skip' },
   { name: 'Investment', icon: '📈', kind: 'skip' },
   { name: 'Credit Card Payment', icon: '💳', kind: 'skip' },
   { name: 'Skip', icon: '🚫', kind: 'skip' },

@@ -6,7 +6,7 @@ import { cleanName, hasAlias, splitVia } from '../../../src/core/money/stores'
 import { useMoney } from '../data'
 import { button, dayName, field, money, Pill, Segmented } from '../ui'
 
-const MAIN = ['Groceries', 'Food Delivery', 'Dining', 'Thrifting', 'Shopping', 'Household', 'Cats', 'Gifts', 'Entertainment', 'Bills', 'Other']
+const MAIN = ['Groceries', 'Food Delivery', 'Dining', 'Thrifting', 'Shopping', 'Household', 'Cats', 'Gifts', 'Entertainment', 'Bills', 'Returns', 'Other']
 
 /**
  * Fix one transaction: its store, category, family or personal, tags and a
