@@ -10,7 +10,7 @@ type Scope = 'family' | 'personal' | 'both'
 
 /** The month (or year) at a glance. */
 export function Overview({ go }: { go: Go }) {
-  const { rows, stores, uploads, me } = useMoney()
+  const { parts: rows, stores, uploads, me } = useMoney()
   const months = monthsIn(rows)
   const [month, setMonth] = useState(months[0] ?? new Date().toISOString().slice(0, 7))
   const [view, setView] = useState<'month' | 'year'>('month')

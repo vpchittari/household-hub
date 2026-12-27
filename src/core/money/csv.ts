@@ -6,13 +6,13 @@
  * a deposit is negative, whatever sign the bank used.
  */
 
-export type StatementFormat = 'chase' | 'amex' | 'bank'
+export type StatementFormat = 'chase' | 'amex' | 'bank' | 'mastercard'
 
 /** One transaction as read from a file, before sorting. */
 export type Tx = {
   /** Stable id: the same line in an overlapping file gets the same id, so it isn't added twice. */
   id: string
-  /** "Prime", "Reserve", "Amex", "Bank". */
+  /** "Prime", "Reserve", "Sapphire", "Amex", "Mastercard", "Bank". */
   account: string
   /** 'YYYY-MM-DD' */
   date: string
@@ -29,7 +29,20 @@ export type Tx = {
   fix?: Fix
 }
 
-export type Fix = { store?: string; category?: string; personal?: boolean; tags?: string[]; note?: string }
+/** One item of a split purchase, e.g. trash bags · Household · $11. */
+export type Split = { item: string; category: string; amount: number }
+
+export type Fix = {
+  store?: string
+  category?: string
+  personal?: boolean
+  tags?: string[]
+  note?: string
+  /** For money back on a card: the purchase it's for (its id), or null for "not for a purchase". Unset = guess. */
+  creditFor?: string | null
+  /** Items with their own category; whatever is left stays in the purchase's category. */
+  splits?: Split[]
+}
 
 export type Statement = {
   format: StatementFormat
@@ -116,20 +129,26 @@ export const cardDigits = (fileName: string) => fileName.match(/(?<!\d)(\d{4})(?
  */
 export function readStatement(text: string, fileName: string, account?: string): Statement {
   const rows = parseCsv(text)
-  // The header is the first row with both "Description" and "Amount" (the bank's file has 3 lines before it).
+  // The header is the first row with "Description" and "Amount" (or Debit) (the bank's file has 3 lines before it).
   const headerAt = rows.slice(0, 12).findIndex((r) => {
     const cells = r.map((c) => c.toLowerCase())
-    return cells.includes('description') && cells.includes('amount')
+    return cells.includes('description') && (cells.includes('amount') || cells.includes('debit'))
   })
   if (headerAt < 0) throw new Error(`${fileName}: couldn't find the columns. A Chase, Amex or bank CSV needs Description and Amount columns.`)
   const header = rows[headerAt].map((c) => c.toLowerCase())
   const col = (name: string) => header.indexOf(name)
 
   const format: StatementFormat =
-    col('transaction date') >= 0 && col('post date') >= 0 ? 'chase' : col('aba num') >= 0 || col('bai code') >= 0 || col('account name') >= 0 ? 'bank' : 'amex'
-  const dateCol = format === 'chase' ? col('transaction date') : col('date')
+    col('debit') >= 0 && col('credit') >= 0
+      ? 'mastercard'
+      : col('transaction date') >= 0 && col('post date') >= 0
+        ? 'chase'
+        : col('aba num') >= 0 || col('bai code') >= 0 || col('account name') >= 0
+          ? 'bank'
+          : 'amex'
+  const dateCol = col('transaction date') >= 0 ? col('transaction date') : col('date')
   if (dateCol < 0) throw new Error(`${fileName}: couldn't find a Date column.`)
-  const name = format === 'amex' ? 'Amex' : format === 'bank' ? 'Bank' : (account ?? 'Chase')
+  const name = format === 'amex' ? 'Amex' : format === 'bank' ? 'Bank' : format === 'mastercard' ? 'Mastercard' : (account ?? 'Chase')
 
   const seen = new Map<string, number>()
   const txs: Tx[] = []
@@ -137,15 +156,18 @@ export function readStatement(text: string, fileName: string, account?: string):
   for (const r of rows.slice(headerAt + 1)) {
     const date = parseDate(r[dateCol] ?? '')
     const raw = (r[col('description')] ?? '').replace(/\s+/g, ' ').trim()
-    const value = parseAmount(r[col('amount')] ?? '')
+    // Mastercard: purchases in Debit, payments and refunds in Credit, both as plus.
+    const debit = format === 'mastercard' ? parseAmount(r[col('debit')] ?? '') : null
+    const credit = format === 'mastercard' ? parseAmount(r[col('credit')] ?? '') : null
+    const value = format === 'mastercard' ? (debit === null && credit === null ? null : (credit ?? 0) - (debit ?? 0)) : parseAmount(r[col('amount')] ?? '')
     if (!date || value === null || !raw) continue
-    // Chase and the bank show purchases as minus; Amex shows them as plus.
-    const amount = format === 'amex' ? value : Math.round(-value * 100) / 100
+    // Chase, Mastercard (as worked out above) and the bank show purchases as minus; Amex shows them as plus.
+    const amount = format === 'amex' ? value : Math.round(-value * 100) / 100 + 0
     if (format === 'chase' && /^payment$/i.test(r[col('type')] ?? '')) {
       payments++
       continue
     }
-    if (format === 'amex' && amount < 0 && CARD_PAYMENT.test(raw)) {
+    if ((format === 'amex' || format === 'mastercard') && amount < 0 && (CARD_PAYMENT.test(raw) || (format === 'mastercard' && /\bPYMT\b|PAYMENT/i.test(raw)))) {
       payments++
       continue
     }

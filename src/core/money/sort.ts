@@ -1,6 +1,6 @@
 import { categoryOf } from './categories'
 import type { Tx } from './csv'
-import { cleanName, matchStore, splitVia, type Store } from './stores'
+import { cleanName, matchStore, norm, splitVia, type Store } from './stores'
 
 /**
  * Sorting a transaction: which store, which category, family or personal,
@@ -17,10 +17,22 @@ export type Sorted = Tx & {
   tags: string[]
   note: string
   /** Why it got its category, shown as a hint. */
-  how: 'you' | 'store' | 'app' | 'bank' | 'chase' | 'none'
+  how: 'you' | 'rule' | 'store' | 'app' | 'bank' | 'chase' | 'credit' | 'none'
   /** The store says always ask (Venmo, Wawa) and you haven't said yet. */
   ask: boolean
+  /** Money back on a card (a statement credit or refund): the purchase it's for, if known. */
+  credit?: { for: string | null; guessed: boolean }
 }
+
+/** Lines that are the same on every card and bank, checked before the store list. */
+const RULES: { re: RegExp; store?: string; category: string }[] = [
+  {
+    re: /\b(ANNUAL|MEMBERSHIP|LATE|FOREIGN TRANS(ACTION)?|CASH ADVANCE|BALANCE TRANSFER|OVERDRAFT|RETURNED PAYMENT|MONTHLY (SERVICE|MAINTENANCE)|ATM|WIRE|SERVICE) FEE|INTEREST CHARGE|FINANCE CHARGE|PURCHASE INTEREST/i,
+    category: 'Fees',
+  },
+  // The Prime membership itself, not Amazon shopping.
+  { re: /AMAZON PRIME|AMZN PRIME|PRIME VIDEO|PRIME MEMBERSHIP|PRIMEVIDEO/i, store: 'Amazon Prime', category: 'Subscriptions' },
+]
 
 /** What the bank's own lines are. Checked before stores, so "TARGET CARD SRVC PAYMENT" isn't a Target purchase. */
 const BANK_RULES: { re: RegExp; store: string; category: string; moneyIn?: boolean }[] = [
@@ -49,6 +61,7 @@ const CHASE_GUESS: Record<string, string> = {
   home: 'Household',
   'gifts & donations': 'Gifts',
   automotive: 'Gas',
+  'fees & adjustments': 'Fees',
 }
 
 export function sortTx(tx: Tx, stores: Store[]): Sorted {
@@ -59,10 +72,12 @@ export function sortTx(tx: Tx, stores: Store[]): Sorted {
   const bankRule = tx.account === 'Bank' ? BANK_RULES.find((r) => r.re.test(tx.raw) && (!r.moneyIn || tx.amount < 0)) : undefined
   const named = fix.store ? (stores.find((s) => s.name.toLowerCase() === fix.store!.toLowerCase()) ?? null) : null
   const matched = named ?? (bankRule ? null : (matchStore(rest, stores) ?? (via ? null : matchStore(tx.raw, stores))))
-  const store = fix.store || matched?.name || bankRule?.store || cleanName(rest)
+  const rule = RULES.find((r) => r.re.test(tx.raw))
+  const store = fix.store || rule?.store || matched?.name || bankRule?.store || cleanName(rest)
 
   const out = (category: string | null, how: Sorted['how'], ask = false): Sorted => ({ ...tx, ...base, store, via, category, how, ask })
   if (fix.category) return out(fix.category, 'you')
+  if (rule) return out(rule.category, 'rule')
   if (bankRule) return out(bankRule.category, 'bank')
   if (matched?.ask) return out(null, 'none', true)
   if (matched?.category) return out(matched.category, 'store')
@@ -70,6 +85,70 @@ export function sortTx(tx: Tx, stores: Store[]): Sorted {
   const guess = CHASE_GUESS[tx.bankCategory.toLowerCase()]
   if (guess) return out(guess, 'chase')
   return out(null, 'none')
+}
+
+/** Money back on a card: a statement credit ("DINING CREDIT"), an offer or a refund. Card payments were skipped on import. */
+export const isCredit = (t: Sorted) => t.account !== 'Bank' && t.amount < 0 && t.how !== 'you' && t.how !== 'rule'
+
+const NOT_A_NAME = new Set(['CREDIT', 'CREDITS', 'OFFER', 'STATEMENT', 'AMEX', 'MONTH', 'YEAR', 'REFUND', 'RETURN', 'PURCHASE', 'THE', 'AND', 'FOR', 'PAYMENT', 'ADJUSTMENT', 'COM', 'WWW', 'ANNUAL', 'MONTHLY'])
+const wordsOf = (s: string) => norm(s).split(' ').filter((w) => w.length >= 3 && !/\d/.test(w) && !NOT_A_NAME.has(w))
+const DAY = 86400000
+const daysBefore = (later: string, earlier: string) => (Date.parse(later) - Date.parse(earlier)) / DAY
+
+/**
+ * Purchases a credit could be for, best first: on the same card, up to two
+ * months before. A word in common ("PELOTON", or "DINING" for a Dining
+ * purchase) counts most, then the same amount, then being closer in time.
+ */
+export function creditCandidates(credit: Sorted, rows: Sorted[]): { row: Sorted; score: number }[] {
+  const words = wordsOf(credit.raw)
+  const back = -credit.amount
+  return rows
+    .filter((r) => r.account === credit.account && r.amount > 0 && r.date <= credit.date && daysBefore(credit.date, r.date) <= 62)
+    .map((r) => {
+      const hay = new Set(norm(`${r.raw} ${r.store} ${r.category ?? ''}`).split(' '))
+      let score = words.filter((w) => hay.has(w)).length * 3
+      if (Math.abs(r.amount - back) < 0.005) score += 2
+      else if (r.amount >= back) score += 0.5
+      score -= daysBefore(credit.date, r.date) / 62
+      return { row: r, score }
+    })
+    .sort((a, b) => b.score - a.score)
+}
+
+/** Sort every transaction, then give each credit the category (and family or personal) of the purchase it's for. */
+export function sortAll(txs: Tx[], stores: Store[]): Sorted[] {
+  const rows = txs.map((t) => sortTx(t, stores))
+  const byId = new Map(rows.map((r) => [r.id, r]))
+  return rows.map((r) => {
+    if (!isCredit(r)) return r
+    const chosen = r.fix?.creditFor
+    const target = chosen === null ? null : chosen !== undefined ? (byId.get(chosen) ?? null) : (creditCandidates(r, rows).find((c) => c.score >= 2)?.row ?? null)
+    if (!target) return { ...r, credit: { for: null, guessed: chosen === undefined } }
+    return {
+      ...r,
+      category: target.category,
+      how: 'credit',
+      ask: false,
+      personal: r.fix?.personal ?? target.personal,
+      tags: r.fix?.tags?.length ? r.fix.tags : target.tags,
+      credit: { for: target.id, guessed: chosen === undefined },
+    }
+  })
+}
+
+/**
+ * For totals: a split purchase becomes one line per item plus what's left
+ * (in the purchase's own category). Everything else stays as it is.
+ */
+export function partsOf(rows: Sorted[]): Sorted[] {
+  return rows.flatMap((r) => {
+    const splits = (r.fix?.splits ?? []).filter((s) => s.amount)
+    if (!splits.length) return [r]
+    const parts: Sorted[] = splits.map((s, i) => ({ ...r, id: `${r.id}#${i + 1}`, amount: s.amount, category: s.category, note: s.item, how: 'you', ask: false }))
+    const rest = cents(r.amount - splits.reduce((n, s) => n + s.amount, 0))
+    return rest !== 0 ? [...parts, { ...r, id: `${r.id}#rest`, amount: rest }] : parts
+  })
 }
 
 export const monthOf = (date: string) => date.slice(0, 7)

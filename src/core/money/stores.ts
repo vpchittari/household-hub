@@ -120,12 +120,17 @@ const STATES = new Set('AL AK AZ AR CA CO CT DE FL GA HI ID IL IN IA KS KY LA ME
 /** A readable name from statement text: "BAWARCHI INDIAN - MA" → "Bawarchi Indian", "WAWA 8113 PHILADELPHIA" → "Wawa". */
 export function cleanName(text: string): string {
   const words = text
-    .replace(/[#*].*$/, (m) => (m.startsWith('*') ? m.slice(1) : ''))
+    .replace(/[#*].*$/, (m) => (m.startsWith('*') ? ` ${m.slice(1)}` : ''))
+    .replace(/^(OFFER|AMEX OFFER|CREDIT)\s*:\s*/i, '')
+    // "al.Nord" → "al Nord", but keep "Amazon.com".
+    .replace(/\.(?!com\b)/gi, ' ')
+    .replace(/:/g, ' ')
     .split(/[\s-]+/)
     .filter(Boolean)
   const kept: string[] = []
   for (const w of words) {
     if (/\d{3,}/.test(w)) break // store numbers; anything after is usually the town
+    if (/^(?=.*\d)(?=.*[a-z])[a-z\d]{6,}$/i.test(w)) break // order codes like 2M9S65NH3
     kept.push(w)
   }
   while (kept.length > 1 && STATES.has(kept.at(-1)!.toUpperCase())) kept.pop()
