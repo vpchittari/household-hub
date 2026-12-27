@@ -186,7 +186,7 @@ describe('cards, fees, credits and split purchases', () => {
     expect(cleanName('Offer:New York Magazine')).toBe('New York Magazine')
   })
 
-  it('guesses which purchase a credit is for, and takes it off that category', () => {
+  it('guesses which purchase a credit is for; card credits go in Credits', () => {
     const rows = sortAll(
       [
         tx('PELOTON* MEMBERSHIP', 44, '2026-12-12', 'Reserve', { category: 'Wellness' }),
@@ -201,12 +201,12 @@ describe('cards, fees, credits and split purchases', () => {
       stores,
     )
     const by = (raw: string) => rows.find((r) => r.raw === raw)!
-    expect(by('PELOTON CREDIT $10/MONTH')).toMatchObject({ category: 'Wellness', how: 'credit', credit: { for: by('PELOTON* MEMBERSHIP').id, guessed: true } })
-    expect(by('Offer:New York Magazine')).toMatchObject({ category: 'Subscriptions', credit: { guessed: true } })
-    expect(by('DINING CREDIT $300/YEAR')).toMatchObject({ category: 'Dining', credit: { for: by('TST*BAWARCHI INDIAN').id } })
+    expect(by('PELOTON CREDIT $10/MONTH')).toMatchObject({ category: 'Credits', how: 'credit', credit: { for: by('PELOTON* MEMBERSHIP').id, guessed: true } })
+    expect(by('Offer:New York Magazine')).toMatchObject({ category: 'Credits', credit: { for: by('NEW YORK MAGAZINE').id, guessed: true } })
+    expect(by('DINING CREDIT $300/YEAR')).toMatchObject({ category: 'Credits', credit: { for: by('TST*BAWARCHI INDIAN').id } })
     // No word in common and no matching amount: left to you.
     expect(by('SOMETHING ELSE')).toMatchObject({ category: null, credit: { for: null, guessed: true } })
-    expect(familyTotals(rows, '2026-12')).toEqual({ Wellness: 34, Dining: -62.4, Other: -5 + 44 })
+    expect(familyTotals(rows, '2026-12')).toEqual({ Wellness: 44, Credits: -72.4, Other: -5 + 44 })
     // Candidates are only on the same card, before the credit.
     expect(creditCandidates(by('PELOTON CREDIT $10/MONTH'), rows).map((c) => c.row.account)).toEqual(['Reserve', 'Reserve', 'Reserve'])
   })
@@ -214,7 +214,7 @@ describe('cards, fees, credits and split purchases', () => {
   it('what you pick for a credit wins, including "not for a purchase"', () => {
     const buy = tx('PELOTON* MEMBERSHIP', 44, '2026-12-12', 'Reserve', { category: 'Wellness', personal: true })
     const rows = sortAll([buy, tx('PELOTON CREDIT', -10, '2026-12-16', 'Reserve', { creditFor: buy.id }), tx('PELOTON CREDIT', -10, '2026-12-17', 'Reserve', { creditFor: null, category: 'Other' })], stores)
-    expect(rows[1]).toMatchObject({ category: 'Wellness', personal: true, credit: { for: buy.id, guessed: false } })
+    expect(rows[1]).toMatchObject({ category: 'Credits', personal: true, credit: { for: buy.id, guessed: false } })
     expect(rows[2]).toMatchObject({ category: 'Other', how: 'you' })
   })
 
@@ -240,5 +240,12 @@ describe('cards, fees, credits and split purchases', () => {
     expect(rows[0]).toMatchObject({ category: 'Returns', how: 'rule' })
     expect(rows[2]).toMatchObject({ category: 'Returns', credit: { for: buy.id } })
     expect(familyTotals(rows, '2026-12')).toEqual({ Shopping: 6.35 })
+  })
+
+  it('a store refund (not a card credit) comes off the purchase’s own category', () => {
+    const buy = tx('TJ MAXX #0412', 40, '2026-12-02', 'Amex')
+    const rows = sortAll([buy, tx('TJ MAXX #0412', -15, '2026-12-09', 'Amex')], stores)
+    expect(rows[1]).toMatchObject({ category: 'Thrifting', how: 'credit', credit: { for: buy.id } })
+    expect(familyTotals(rows, '2026-12')).toEqual({ Thrifting: 25 })
   })
 })

@@ -126,7 +126,7 @@ export function FixPanel({ row, onClose, onSaved }: { row: Sorted; onClose: () =
           </label>
           <p className="mt-1 text-[11.5px] text-emerald-900">
             {target
-              ? `Takes ${money(-row.amount)} off ${target.category ? `${iconOf(target.category)} ${target.category}` : 'that purchase (sort it first)'}${target.personal ? ', personal' : ''}.${row.credit?.guessed && creditFor === row.credit.for ? ' Guessed: change it if it’s wrong.' : ''}`
+              ? `${row.category === 'Credits' ? `Goes in ${iconOf('Credits')} Credits` : `Takes ${money(-row.amount)} off ${target.category ? `${iconOf(target.category)} ${target.category}` : 'that purchase (sort it first)'}`}${target.personal ? ', personal' : ''}.${row.credit?.guessed && creditFor === row.credit.for ? ' Guessed: change it if it’s wrong.' : ''}`
               : 'Pick a category below; this comes off it.'}
           </p>
         </div>

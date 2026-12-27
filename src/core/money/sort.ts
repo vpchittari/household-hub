@@ -25,6 +25,8 @@ export type Sorted = Tx & {
 }
 
 const RETURN_MEMO = /\breturn(s|ed|ing)?\b/i
+/** A card's own money back ("PELOTON CREDIT $10/MONTH", "Offer:New York Magazine"), as opposed to a store's refund. */
+const STATEMENT_CREDIT = /CREDIT|OFFER|REWARD|CASH ?BACK|STATEMENT/i
 
 /** Lines that are the same on every card and bank, checked before the store list. */
 const RULES: { re: RegExp; store?: string; category: string }[] = [
@@ -130,10 +132,12 @@ export function sortAll(txs: Tx[], stores: Store[]): Sorted[] {
     if (!isCredit(r)) return r
     const chosen = r.fix?.creditFor
     const target = chosen === null ? null : chosen !== undefined ? (byId.get(chosen) ?? null) : (creditCandidates(r, rows).find((c) => c.score >= 2)?.row ?? null)
-    if (!target) return { ...r, credit: { for: null, guessed: chosen === undefined } }
+    // The card's own credits go in Credits; the purchase they're for is shown alongside.
+    const statement = STATEMENT_CREDIT.test(r.raw)
+    if (!target) return statement ? { ...r, category: 'Credits', how: 'credit', ask: false, credit: { for: null, guessed: chosen === undefined } } : { ...r, credit: { for: null, guessed: chosen === undefined } }
     return {
       ...r,
-      category: target.category,
+      category: statement ? 'Credits' : target.category,
       how: 'credit',
       ask: false,
       personal: r.fix?.personal ?? target.personal,
