@@ -3,7 +3,7 @@ import type { Session } from '@supabase/supabase-js'
 import { supabase } from '../../src/lib/supabase'
 import type { BudgetMonth, Member, MoneyStore } from '../../src/lib/database.types'
 import { DEFAULT_STORES, type Store } from '../../src/core/money/stores'
-import { sortTx, type Sorted } from '../../src/core/money/sort'
+import { partsOf, sortAll, type Sorted } from '../../src/core/money/sort'
 import { clearTxs, loadTxs, saveTxs, type Fix, type Tx } from './local'
 
 /**
@@ -16,6 +16,8 @@ type Money = {
   members: Member[]
   stores: (Store & { id: string })[]
   rows: Sorted[]
+  /** rows with split purchases broken into their items: use these for totals. */
+  parts: Sorted[]
   txs: Tx[]
   uploads: BudgetMonth[]
   addTxs: (txs: Tx[]) => Promise<number>
@@ -81,7 +83,8 @@ export function MoneyProvider({ session, children }: { session: Session; childre
     refreshUploads().catch((e) => setProblem(e.message))
   }, [refreshUploads])
 
-  const rows = useMemo(() => (txs ?? []).map((t) => sortTx(t, stores)).sort((a, b) => b.date.localeCompare(a.date) || a.raw.localeCompare(b.raw)), [txs, stores])
+  const rows = useMemo(() => sortAll(txs ?? [], stores).sort((a, b) => b.date.localeCompare(a.date) || a.raw.localeCompare(b.raw)), [txs, stores])
+  const parts = useMemo(() => partsOf(rows), [rows])
 
   const value = useMemo<Money | null>(() => {
     if (!me || !txs) return null
@@ -90,6 +93,7 @@ export function MoneyProvider({ session, children }: { session: Session; childre
       members,
       stores,
       rows,
+      parts,
       txs,
       uploads,
       refreshUploads,
@@ -123,7 +127,7 @@ export function MoneyProvider({ session, children }: { session: Session; childre
         await loadStores(me.household_id)
       },
     }
-  }, [me, members, stores, rows, txs, uploads, refreshUploads, loadStores])
+  }, [me, members, stores, rows, parts, txs, uploads, refreshUploads, loadStores])
 
   if (problem) return <Centered>⚠️ {problem}</Centered>
   if (!value) return <Centered>Opening…</Centered>

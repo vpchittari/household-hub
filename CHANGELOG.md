@@ -2,6 +2,16 @@
 
 One entry per weekly release, newest first.
 
+## 0.12.1: Money: credits, fees, split purchases, more cards (2026-12-27)
+
+- **Money back** (statement credits, offers, refunds) is matched to the purchase it's for, on the same card in the two months before: Peloton credit → the Peloton charge, Dining credit → a recent dining purchase. It comes off that category. Guesses say "(guessed)"; open one to pick another purchase, or none.
+- **Fees:** a new category. Annual membership fees, interest and late fees go there by themselves.
+- **Amazon Prime** membership counts as Subscriptions, not Amazon shopping.
+- **Split a purchase into items**, each with its own category and amount ("trash bags · Household · $11"); Chase's memo fills in the names. The rest stays in the purchase's category.
+- **More cards:** Chase Sapphire, and Mastercard files (Debit and Credit columns).
+- Tidier names for odd lines ("al.Nord*Product" → Al Nord Product, "Offer:New York Magazine" → New York Magazine).
+- Fixed: "duplicate key … money_stores_name_once" the first time the app opened.
+
 ## 0.12.0: Money, a spending app for your Mac (2026-12-27)
 
 **New: Money** 💸, a separate page that runs on each of your Macs (`npm run money`, see docs/money.md).

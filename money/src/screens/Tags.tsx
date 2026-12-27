@@ -5,7 +5,7 @@ import { Card, dayName, field, money, Pill } from '../ui'
 
 /** Tags (#Mom, #gift…): how much went to each, and on what. */
 export function TagsScreen() {
-  const { rows } = useMoney()
+  const { parts: rows } = useMoney()
   const years = [...new Set(rows.map((r) => r.date.slice(0, 4)))].sort().reverse()
   const [year, setYear] = useState(years[0] ?? String(new Date().getFullYear()))
   const tagged = rows.filter((r) => r.date.startsWith(year) && isSpend(r) && r.tags.length)

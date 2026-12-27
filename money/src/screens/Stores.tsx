@@ -10,7 +10,7 @@ import { Card, field, ghostButton, money, Pill } from '../ui'
  * each store's spellings, usual category, "always ask" and "watch".
  */
 export function StoresScreen() {
-  const { rows, stores } = useMoney()
+  const { parts: rows, stores } = useMoney()
   const years = [...new Set(rows.map((r) => r.date.slice(0, 4)))].sort().reverse()
   const [year, setYear] = useState(years[0] ?? String(new Date().getFullYear()))
   const [editing, setEditing] = useState<(Store & { id?: string }) | null>(null)

@@ -7,7 +7,7 @@ import { FixPanel } from './FixPanel'
 
 export type TxFilter = { month?: string; category?: string; tag?: string; scope?: 'family' | 'personal' | 'both'; account?: string; search?: string }
 
-const HOW: Partial<Record<Sorted['how'], string>> = { app: 'guessed from the app', chase: "Chase's guess", bank: 'bank rule' }
+const HOW: Partial<Record<Sorted['how'], string>> = { app: 'guessed from the app', chase: "Chase's guess", bank: 'bank rule', rule: 'built-in rule', credit: 'money back' }
 
 /** Every transaction, or (sorting) only the ones still to sort. Click one to fix it. */
 export function Transactions({ initial, sorting = false }: { initial: TxFilter; sorting?: boolean }) {
@@ -25,14 +25,15 @@ export function Transactions({ initial, sorting = false }: { initial: TxFilter; 
       (r) =>
         (!sorting || r.category === null) &&
         (!f.month || r.date.startsWith(f.month)) &&
-        (!f.category || (f.category === '?' ? r.category === null : r.category === f.category)) &&
+        (!f.category || (f.category === '?' ? r.category === null : r.category === f.category || !!r.fix?.splits?.some((x) => x.category === f.category))) &&
         (!f.tag || r.tags.includes(f.tag)) &&
         (!f.scope || f.scope === 'both' || (f.scope === 'personal') === r.personal) &&
         (!f.account || r.account === f.account) &&
         (!q || [r.raw, r.store, r.memo, r.note, r.via ?? '', ...r.tags].some((s) => s.toLowerCase().includes(q))),
     )
   }, [rows, f, sorting])
-  const current = rows.find((r) => r.id === selected) ?? null
+  const byId = useMemo(() => new Map(rows.map((r) => [r.id, r])), [rows])
+  const current = byId.get(selected ?? '') ?? null
 
   return (
     <div className="flex gap-5">
@@ -106,6 +107,17 @@ export function Transactions({ initial, sorting = false }: { initial: TxFilter; 
                     <button type="button" className="text-left" aria-label={`Fix ${r.store} ${dayName(r.date)} ${money(r.amount)}`}>
                       <b>{r.store}</b> {r.via && <Pill>via {r.via}</Pill>} {r.personal && <Pill tone="amber">🔒 Personal</Pill>} {r.tags.map((t) => <Pill key={t} tone="violet">#{t}</Pill>)}
                       {(r.memo || r.note) && <span className="block text-[13px] text-stone-600">📝 {[r.memo, r.note].filter(Boolean).join(' · ')}</span>}
+                      {r.fix?.splits?.length ? (
+                        <span className="block text-[12px] text-stone-600">
+                          ✂️ {r.fix.splits.map((x) => `${x.item || x.category} · ${x.category} · ${money(x.amount)}`).join('  |  ')}
+                        </span>
+                      ) : null}
+                      {r.credit?.for && byId.get(r.credit.for) && (
+                        <span className="block text-[12px] text-emerald-800">
+                          ↩ back for {byId.get(r.credit.for)!.store} {dayName(byId.get(r.credit.for)!.date)} {money(byId.get(r.credit.for)!.amount)}
+                          {r.credit.guessed && ' (guessed)'}
+                        </span>
+                      )}
                       <span className="block font-mono text-[11px] text-stone-400">{r.raw}</span>
                     </button>
                   </td>

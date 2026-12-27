@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { cardDigits, parseAmount, parseCsv, parseDate, readStatement, type Tx } from './csv'
 import { cleanName, DEFAULT_STORES, hasAlias, matchStore, splitVia } from './stores'
-import { familyTotals, parseTags, sortTx, totalsBy } from './sort'
+import { creditCandidates, familyTotals, partsOf, parseTags, sortAll, sortTx, totalsBy } from './sort'
 
 const BANK = [
   'Date\tABA Num\tCurrency\tAccount Num\tAccount Name\tBeginning Balance\tDeposits and Other Credits\tChecks and Other Debits\tEnding Balance',
@@ -151,5 +151,84 @@ describe('sorting', () => {
 
   it('tidies tags', () => {
     expect(parseTags('#mom, Sister  #MOM gift')).toEqual(['Mom', 'Sister', 'Gift'])
+  })
+})
+
+describe('cards, fees, credits and split purchases', () => {
+  const stores = DEFAULT_STORES
+  const tx = (raw: string, amount: number, date = '2026-11-10', account = 'Reserve', fix?: Tx['fix']): Tx => ({ id: `${raw}|${date}|${amount}`, account, date, raw, memo: '', bankCategory: '', amount, file: 'x.csv', fix })
+
+  it('reads the Mastercard file: Debit is spent, Credit is money back, payments skipped', () => {
+    const file = [
+      'Transaction Date\tPosted Date\tCard No.\tDescription\tCategory\tDebit\tCredit',
+      '2026-11-03\t2026-11-04\t4821\tWEGMANS #93\tGrocery\t84.12\t',
+      '2026-11-05\t2026-11-06\t4821\tCAPITAL ONE MOBILE PYMT\tPayment/Credit\t\t300.00',
+      '2026-11-08\t2026-11-09\t4821\tWEGMANS #93\tPayment/Credit\t\t6.50',
+    ].join('\n')
+    const st = readStatement(file, 'transactions.csv')
+    expect(st.format).toBe('mastercard')
+    expect(st.payments).toBe(1)
+    expect(st.txs.map((t) => [t.account, t.date, t.amount])).toEqual([
+      ['Mastercard', '2026-11-03', 84.12],
+      ['Mastercard', '2026-11-08', -6.5],
+    ])
+  })
+
+  it('sorts fees and the Prime membership by built-in rules', () => {
+    expect(sortTx(tx('ANNUAL MEMBERSHIP FEE', 550), stores)).toMatchObject({ category: 'Fees', how: 'rule', store: 'Annual Membership Fee' })
+    expect(sortTx(tx('INTEREST CHARGE ON PURCHASES', 3.12), stores).category).toBe('Fees')
+    expect(sortTx(tx('AMAZON PRIME*2M9S65NH3', 14.99, undefined, 'Prime'), stores)).toMatchObject({ store: 'Amazon Prime', category: 'Subscriptions' })
+    expect(sortTx(tx('AMAZON MKTPL*513FZ2UR0', 26.2, undefined, 'Prime'), stores)).toMatchObject({ store: 'Amazon', category: 'Shopping' })
+  })
+
+  it('tidies odd names', () => {
+    expect(cleanName('al.Nord*Product')).toBe('Al Nord Product')
+    expect(cleanName('Offer:New York Magazine')).toBe('New York Magazine')
+  })
+
+  it('guesses which purchase a credit is for, and takes it off that category', () => {
+    const rows = sortAll(
+      [
+        tx('PELOTON* MEMBERSHIP', 44, '2026-12-12', 'Reserve', { category: 'Wellness' }),
+        tx('PELOTON CREDIT $10/MONTH', -10, '2026-12-16'),
+        tx('NEW YORK MAGAZINE', 6, '2026-11-25', 'Reserve', { category: 'Subscriptions' }),
+        tx('Offer:New York Magazine', -6, '2026-11-27'),
+        tx('TST*BAWARCHI INDIAN', 62.4, '2026-11-30'),
+        tx('DINING CREDIT $300/YEAR', -62.4, '2026-12-04'),
+        tx('SOMETHING ELSE', -5, '2026-12-04'),
+        tx('PELOTON* MEMBERSHIP', 44, '2026-12-12', 'Amex'),
+      ],
+      stores,
+    )
+    const by = (raw: string) => rows.find((r) => r.raw === raw)!
+    expect(by('PELOTON CREDIT $10/MONTH')).toMatchObject({ category: 'Wellness', how: 'credit', credit: { for: by('PELOTON* MEMBERSHIP').id, guessed: true } })
+    expect(by('Offer:New York Magazine')).toMatchObject({ category: 'Subscriptions', credit: { guessed: true } })
+    expect(by('DINING CREDIT $300/YEAR')).toMatchObject({ category: 'Dining', credit: { for: by('TST*BAWARCHI INDIAN').id } })
+    // No word in common and no matching amount: left to you.
+    expect(by('SOMETHING ELSE')).toMatchObject({ category: null, credit: { for: null, guessed: true } })
+    expect(familyTotals(rows, '2026-12')).toEqual({ Wellness: 34, Dining: -62.4, Other: -5 + 44 })
+    // Candidates are only on the same card, before the credit.
+    expect(creditCandidates(by('PELOTON CREDIT $10/MONTH'), rows).map((c) => c.row.account)).toEqual(['Reserve', 'Reserve', 'Reserve'])
+  })
+
+  it('what you pick for a credit wins, including "not for a purchase"', () => {
+    const buy = tx('PELOTON* MEMBERSHIP', 44, '2026-12-12', 'Reserve', { category: 'Wellness', personal: true })
+    const rows = sortAll([buy, tx('PELOTON CREDIT', -10, '2026-12-16', 'Reserve', { creditFor: buy.id }), tx('PELOTON CREDIT', -10, '2026-12-17', 'Reserve', { creditFor: null, category: 'Other' })], stores)
+    expect(rows[1]).toMatchObject({ category: 'Wellness', personal: true, credit: { for: buy.id, guessed: false } })
+    expect(rows[2]).toMatchObject({ category: 'Other', how: 'you' })
+  })
+
+  it('splits a purchase into items for totals; the rest stays in its category', () => {
+    const rows = sortAll(
+      [tx('AMAZON MKTPL*513FZ2UR0', 26.2, '2026-11-12', 'Prime', { splits: [{ item: 'trash bags', category: 'Household', amount: 11 }, { item: 'pet spray', category: 'Cats', amount: 9.2 }] })],
+      stores,
+    )
+    const parts = partsOf(rows)
+    expect(parts.map((p) => [p.category, p.amount, p.note])).toEqual([
+      ['Household', 11, 'trash bags'],
+      ['Cats', 9.2, 'pet spray'],
+      ['Shopping', 6, ''],
+    ])
+    expect(familyTotals(parts, '2026-11')).toEqual({ Household: 11, Cats: 9.2, Shopping: 6 })
   })
 })

@@ -32,6 +32,7 @@ export const CATEGORIES: Category[] = [
   { name: 'Entertainment', icon: '🎮', kind: 'spend' },
   { name: 'Gifts', icon: '🎁', kind: 'spend' },
   { name: 'Donations', icon: '💝', kind: 'spend' },
+  { name: 'Fees', icon: '🏦', kind: 'spend' },
   { name: 'Other', icon: '📦', kind: 'spend' },
   { name: 'Paycheck', icon: '💰', kind: 'income' },
   { name: 'Investment', icon: '📈', kind: 'skip' },

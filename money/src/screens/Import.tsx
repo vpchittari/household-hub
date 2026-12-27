@@ -9,7 +9,7 @@ import { button, Card, dayName, ghostButton, money, Pill } from '../ui'
 
 type Pending = { name: string; text: string; account: string; statement?: Statement; problem?: string }
 
-const CHASE_CARDS = ['Prime', 'Reserve']
+const CHASE_CARDS = ['Prime', 'Reserve', 'Sapphire']
 
 /**
  * Import statements (CSV files from Chase, Amex and the bank). Files are read
@@ -88,7 +88,7 @@ export function ImportScreen({ go }: { go: Go }) {
           className={`w-full rounded-2xl border-2 border-dashed p-7 text-center ${dragging ? 'border-brand-700 bg-brand-100' : 'border-teal-500 bg-brand-50'}`}
         >
           <b className="text-[15px] text-brand-800">Drop CSV files here</b>
-          <span className="mt-1 block text-sm text-stone-500">or click to choose · Chase, Amex and bank files are recognized by their columns · a whole year at once is fine</span>
+          <span className="mt-1 block text-sm text-stone-500">or click to choose · Chase, Amex, Mastercard and bank files are recognized by their columns · a whole year at once is fine</span>
         </button>
         <input ref={input} type="file" accept=".csv,.txt,text/csv" multiple hidden aria-label="Statement files" onChange={(e) => e.target.files && addFiles(e.target.files).then(() => (e.target.value = ''))} />
 
@@ -122,6 +122,7 @@ export function ImportScreen({ go }: { go: Go }) {
                         )}
                         {st?.format === 'amex' && 'Amex · purchases flipped to minus'}
                         {st?.format === 'bank' && 'Bank · summary lines skipped'}
+                        {st?.format === 'mastercard' && 'Mastercard · Debit and Credit columns'}
                         {st?.from && ` · ${dayName(st.from)} – ${dayName(st.to!)}${st.from.slice(0, 4) !== st.to!.slice(0, 4) ? '' : ` ${st.to!.slice(0, 4)}`}`}
                       </span>
                     </span>
@@ -221,6 +222,9 @@ export function ImportScreen({ go }: { go: Go }) {
             </li>
             <li>
               <Pill>Bank</Pill> Account activity → Export → CSV.
+            </li>
+            <li>
+              <Pill>Mastercard</Pill> Transactions → Download → CSV (Debit and Credit columns).
             </li>
           </ul>
           <p className="mt-2 text-xs text-stone-500">Pick any date range. Overlaps are fine: lines already here are skipped.</p>

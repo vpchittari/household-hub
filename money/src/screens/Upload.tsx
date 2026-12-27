@@ -16,7 +16,7 @@ const sameTotals = (a: Record<string, number>, b: Record<string, number>) => {
  * or every month that's new or changed. Uploading a month again replaces it.
  */
 export function UploadScreen({ go }: { go: Go }) {
-  const { rows, me, members, uploads, refreshUploads } = useMoney()
+  const { parts: rows, me, members, uploads, refreshUploads } = useMoney()
   const months = monthsIn(rows)
   const [open, setOpen] = useState<string | null>(months[0] ?? null)
   const [busy, setBusy] = useState<string | null>(null)
