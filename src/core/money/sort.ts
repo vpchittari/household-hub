@@ -153,7 +153,12 @@ export function sortAll(txs: Tx[], stores: Store[]): Sorted[] {
  */
 export function partsOf(rows: Sorted[]): Sorted[] {
   return rows.flatMap((r) => {
-    const splits = (r.fix?.splits ?? []).filter((s) => s.amount)
+    const owed = r.fix?.owed
+    const splits = [
+      // The part someone owes you isn't your spending.
+      ...(owed?.who.trim() && owed.amount > 0 && r.amount > 0 && r.category !== 'Owed to me' ? [{ item: `${owed.who.trim()} owes`, category: 'Owed to me', amount: Math.min(owed.amount, r.amount) }] : []),
+      ...(r.fix?.splits ?? []),
+    ].filter((s) => s.amount)
     if (!splits.length) return [r]
     const parts: Sorted[] = splits.map((s, i) => ({ ...r, id: `${r.id}#${i + 1}`, amount: s.amount, category: s.category, note: s.item, how: 'you', ask: false }))
     const rest = cents(r.amount - splits.reduce((n, s) => n + s.amount, 0))

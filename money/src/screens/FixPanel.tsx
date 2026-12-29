@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { CATEGORIES, iconOf } from '../../../src/core/money/categories'
 import type { Split } from '../../../src/core/money/csv'
+import { people, splitPayment } from '../../../src/core/money/owed'
 import { creditCandidates, parseTags, type Sorted } from '../../../src/core/money/sort'
 import { cleanName, hasAlias, splitVia } from '../../../src/core/money/stores'
 import { useMoney } from '../data'
@@ -42,12 +43,31 @@ export function FixPanel({ row, onClose, onSaved }: { row: Sorted; onClose: () =
     : splitTotal > row.amount + 0.001
       ? `The items add up to more than ${money(row.amount)}.`
       : null
+  // Someone owes you (part of) this purchase.
+  const knownPeople = [...new Set(rows.flatMap((r) => [r.fix?.owed?.who, r.fix?.repays?.who, ...r.tags]).filter((w): w is string => !!w?.trim()))].sort()
+  const [owedOn, setOwedOn] = useState(!!row.fix?.owed)
+  const [owedWho, setOwedWho] = useState(row.fix?.owed?.who ?? '')
+  const [owedAmount, setOwedAmount] = useState(String(row.fix?.owed?.amount ?? row.amount))
+  const owedFull = owedOn && !!owedWho.trim() && Number(owedAmount) >= row.amount - 0.001
+  // Money in that's someone paying you back, put towards what they owe.
+  const isPayback = category === 'Paid back' && row.amount < 0
+  const [payWho, setPayWho] = useState(row.fix?.repays?.who ?? '')
+  const [payItems, setPayItems] = useState<Record<string, string>>(Object.fromEntries((row.fix?.repays?.items ?? []).map((i) => [i.for, String(i.amount)])))
+  const withoutThis = rows.map((r) => (r.id === row.id ? { ...r, fix: { ...r.fix, repays: undefined } } : r))
+  const payer = isPayback && payWho.trim() ? people(withoutThis).find((p) => p.who.toLowerCase() === payWho.trim().toLowerCase()) : undefined
+  const payDebts = payer?.debts.filter((d) => d.left > 0 || payItems[d.row.id]) ?? []
+  const payTotal = Math.round(Object.values(payItems).reduce((n, v) => n + (Number(v) || 0), 0) * 100) / 100
+  const payProblem = isPayback && payTotal > -row.amount + 0.001 ? `That's more than the ${money(-row.amount)} they sent.` : null
+  const pickPayer = (who: string) => {
+    setPayWho(who)
+    setPayItems(Object.fromEntries(splitPayment(rows, who, -row.amount, row.id).map((i) => [i.for, String(i.amount)])))
+  }
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
 
   // The spelling to remember for this store, e.g. "Tj's Max" from "TJ'S MAX #0412 PHILADELPHIA PA".
   const spelling = cleanName(splitVia(row.raw).rest)
-  const canAlways = !target && !!category && !!store.trim() && !known?.ask && !['Paycheck', 'Credit Card Payment', 'Investment'].includes(category)
+  const canAlways = !target && !owedFull && !isPayback && category !== 'Owed to me' && !!category && !!store.trim() && !known?.ask && !['Paycheck', 'Credit Card Payment', 'Investment'].includes(category)
   const others = canAlways && always ? rows.filter((r) => r.id !== row.id && r.category !== category && (r.store.toLowerCase() === store.trim().toLowerCase() || hasAlias(splitVia(r.raw).rest, spelling))).length : 0
 
   const save = async () => {
@@ -65,11 +85,15 @@ export function FixPanel({ row, onClose, onSaved }: { row: Sorted; onClose: () =
       await setFix([row.id], {
         store: name && name !== row.store ? name : row.fix?.store,
         // With "always", the store's rule decides, so changing the rule later changes this too.
-        category: target || (canAlways && always) ? undefined : (category ?? undefined),
+        category: owedFull ? 'Owed to me' : target || (canAlways && always) ? undefined : category === 'Owed to me' ? undefined : (category ?? undefined),
         personal,
         tags: allTags,
         note: note.trim(),
         creditFor: isCredit ? creditFor : undefined,
+        owed: owedOn && owedWho.trim() && Number(owedAmount) > 0 ? { who: owedWho.trim(), amount: Math.round(Math.min(Number(owedAmount), row.amount) * 100) / 100, paid: row.fix?.owed?.paid } : undefined,
+        repays: isPayback && payWho.trim()
+          ? { who: payWho.trim(), items: Object.entries(payItems).filter(([, v]) => Number(v) > 0).map(([id, v]) => ({ for: id, amount: Math.round(Number(v) * 100) / 100 })) }
+          : undefined,
         splits: splits
           .filter((x) => Number(x.amount) > 0)
           .map((x): Split => ({ item: x.item.trim(), category: x.category, amount: Math.round(Number(x.amount) * 100) / 100 })),
@@ -132,11 +156,12 @@ export function FixPanel({ row, onClose, onSaved }: { row: Sorted; onClose: () =
         </div>
       )}
 
-      {!target && (
+      {owedFull && <p className="mt-3 text-[12.5px] text-stone-600">🤝 All of it is owed to you, so it isn't your spending.</p>}
+      {!target && !owedFull && (
         <>
           <p className="mt-3 mb-1 text-[12.5px] font-bold text-stone-600">Category</p>
           <div role="group" aria-label="Category">
-            {CATEGORIES.filter((c) => more || MAIN.includes(c.name) || c.name === category).map((c) => (
+            {CATEGORIES.filter((c) => (more || MAIN.includes(c.name) || c.name === category || (row.amount < 0 && c.name === 'Paid back')) && c.name !== 'Owed to me').map((c) => (
               <button key={c.name} type="button" aria-pressed={category === c.name} onClick={() => setCategory(c.name)} className={chip(category === c.name)}>
                 {c.icon} {c.name}
               </button>
@@ -200,6 +225,64 @@ export function FixPanel({ row, onClose, onSaved }: { row: Sorted; onClose: () =
         </div>
       )}
 
+      <datalist id="people-names">
+        {knownPeople.map((p) => (
+          <option key={p} value={p} />
+        ))}
+      </datalist>
+      {row.amount > 0 && (
+        <div className="mt-2">
+          <label className="flex items-center gap-2 text-[12.5px] font-bold text-stone-600">
+            <input
+              type="checkbox"
+              checked={owedOn}
+              onChange={(e) => {
+                setOwedOn(e.target.checked)
+                if (!e.target.checked && category === 'Owed to me') setCategory(null)
+              }}
+              className="size-4 accent-brand-700"
+            />
+            🤝 Someone owes me for this
+          </label>
+          {owedOn && (
+            <div className="mt-1 flex items-center gap-1.5 rounded-xl bg-violet-50 p-2 text-sm">
+              <input aria-label="Who owes it" list="people-names" placeholder="Sister" className={`${field} min-w-0 flex-1 px-2 py-1 text-sm`} value={owedWho} onChange={(e) => setOwedWho(e.target.value)} />
+              <span className="text-stone-500">owes</span>
+              <input aria-label="How much they owe" inputMode="decimal" className={`${field} w-20 px-2 py-1 text-right text-sm`} value={owedAmount} onChange={(e) => setOwedAmount(e.target.value.replace(/[^\d.]/g, ''))} />
+            </div>
+          )}
+          {owedOn && !owedFull && owedWho.trim() && Number(owedAmount) > 0 && (
+            <p className="mt-1 text-[11.5px] text-stone-500">The other {money(Math.round((row.amount - Number(owedAmount)) * 100) / 100)} is yours: pick its category above.</p>
+          )}
+        </div>
+      )}
+      {isPayback && (
+        <div className="mt-3 rounded-xl bg-violet-50 p-2.5" role="group" aria-label="Paid back">
+          <label className="block text-[12.5px] font-bold text-violet-900">
+            💵 Paid back by
+            <input aria-label="Paid back by" list="people-names" placeholder="Sister" className={`${field} mt-1 w-full px-2 py-1 text-sm`} value={payWho} onChange={(e) => pickPayer(e.target.value)} />
+          </label>
+          {payDebts.map((d) => (
+            <label key={d.row.id} className="mt-1.5 flex items-center gap-1.5 text-[12.5px]">
+              <span className="min-w-0 flex-1 truncate">
+                {dayName(d.row.date)} · {d.row.note || d.row.store} <span className="text-stone-500">({money(d.left)} left)</span>
+              </span>
+              <input
+                aria-label={`Towards ${d.row.note || d.row.store} ${dayName(d.row.date)}`}
+                inputMode="decimal"
+                className={`${field} w-20 px-2 py-1 text-right text-sm`}
+                value={payItems[d.row.id] ?? ''}
+                onChange={(e) => setPayItems({ ...payItems, [d.row.id]: e.target.value.replace(/[^\d.]/g, '') })}
+              />
+            </label>
+          ))}
+          {payWho.trim() && payDebts.length === 0 && <p className="mt-1 text-[11.5px] text-violet-900">{payWho.trim()} doesn't owe you anything right now.</p>}
+          <p className="mt-1 text-[11.5px] text-violet-900">
+            {payProblem ? <span className="text-rose-700">{payProblem}</span> : payTotal < -row.amount - 0.001 ? `${money(Math.round((-row.amount - payTotal) * 100) / 100)} isn't put towards anything.` : payWho.trim() ? 'All of it is put towards what they owe.' : 'Pick who sent it.'}
+          </p>
+        </div>
+      )}
+
       <p className="mt-2 mb-1 text-[12.5px] font-bold text-stone-600">Whose</p>
       <Segmented label="Whose" value={personal ? 'personal' : 'family'} onChange={(v) => setPersonal(v === 'personal')} options={[['family', '👪 Family'], ['personal', '🔒 Personal']]} />
 
@@ -243,7 +326,7 @@ export function FixPanel({ row, onClose, onSaved }: { row: Sorted; onClose: () =
         </label>
       )}
       {problem && <p className="mt-2 text-sm text-rose-700">{problem}</p>}
-      <button type="button" disabled={busy || !(category || target) || !!splitProblem} onClick={save} className={`${button} mt-3 w-full`}>
+      <button type="button" disabled={busy || !(category || target || owedFull) || !!splitProblem || !!payProblem} onClick={save} className={`${button} mt-3 w-full`}>
         {busy ? 'Saving…' : 'Save · next ›'}
       </button>
       <p className="mt-2 text-[11.5px] text-stone-500">Personal, tags and notes are for this purchase only, and stay on this Mac.</p>

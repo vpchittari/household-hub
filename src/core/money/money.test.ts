@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { cardDigits, parseAmount, parseCsv, parseDate, readStatement, type Tx } from './csv'
 import { cleanName, DEFAULT_STORES, hasAlias, matchStore, splitVia } from './stores'
+import { people, splitPayment } from './owed'
 import { creditCandidates, familyTotals, partsOf, parseTags, sortAll, sortTx, totalsBy } from './sort'
 
 const BANK = [
@@ -247,5 +248,38 @@ describe('cards, fees, credits and split purchases', () => {
     const rows = sortAll([buy, tx('TJ MAXX #0412', -15, '2026-12-09', 'Amex')], stores)
     expect(rows[1]).toMatchObject({ category: 'Thrifting', how: 'credit', credit: { for: buy.id } })
     expect(familyTotals(rows, '2026-12')).toEqual({ Thrifting: 25 })
+  })
+})
+
+describe('money people owe you', () => {
+  const stores = DEFAULT_STORES
+  const tx = (raw: string, amount: number, date: string, account = 'Reserve', fix?: Tx['fix']): Tx => ({ id: `${raw}|${date}|${amount}`, account, date, raw, memo: '', bankCategory: '', amount, file: 'x.csv', fix })
+  const tickets = tx('TICKETMASTER', 500, '2026-12-02', 'Reserve', { category: 'Owed to me', owed: { who: 'Sister', amount: 500 } })
+  const dinner = tx('TST*BAWARCHI INDIAN', 400, '2026-12-03', 'Reserve', { owed: { who: 'sister', amount: 400 } })
+
+  it('splits a payment oldest first and keeps what is still owed', () => {
+    const zelle = tx('ZELLE FROM SISTER', -700, '2026-12-07', 'Bank')
+    const before = sortAll([tickets, dinner, zelle], stores)
+    const items = splitPayment(before, 'Sister', 700, zelle.id)
+    expect(items).toEqual([
+      { for: tickets.id, amount: 500 },
+      { for: dinner.id, amount: 200 },
+    ])
+    const rows = sortAll([tickets, dinner, { ...zelle, fix: { category: 'Paid back', repays: { who: 'Sister', items } } }], stores)
+    const [sis] = people(rows)
+    expect(sis).toMatchObject({ who: 'Sister', owed: 900, paid: 700, left: 200, unapplied: 0 })
+    expect(sis.debts.map((d) => [d.state, d.left, d.payments.map((p) => `${p.date} ${p.amount}`)])).toEqual([
+      ['paid', 0, ['2026-12-07 500']],
+      ['partly', 200, ['2026-12-07 200']],
+    ])
+    // The next payment goes to what's left; anything extra is shown as not put towards anything.
+    expect(splitPayment(rows, 'SISTER', 250)).toEqual([{ for: dinner.id, amount: 200 }])
+  })
+
+  it('cash noted by hand counts, and what they owe is not your spending', () => {
+    const rows = sortAll([tickets, { ...dinner, fix: { owed: { who: 'Sister', amount: 200, paid: [{ date: '2026-12-20', amount: 200, note: 'cash' }] } } }], stores)
+    expect(people(rows)[0]).toMatchObject({ owed: 700, paid: 200, left: 500 })
+    // Dinner: $200 owed by Sister, the other $200 is Dining. Tickets: all owed.
+    expect(familyTotals(partsOf(rows), '2026-12')).toEqual({ Dining: 200 })
   })
 })

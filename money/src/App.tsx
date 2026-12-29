@@ -10,6 +10,7 @@ import { StoresScreen } from './screens/Stores'
 import { TagsScreen } from './screens/Tags'
 import { ImportScreen } from './screens/Import'
 import { UploadScreen } from './screens/Upload'
+import { OwedScreen } from './screens/Owed'
 
 /** The Money app: log in with your Household Hub account, then the screens. */
 export function App() {
@@ -59,7 +60,7 @@ function Login() {
   )
 }
 
-export type Screen = 'overview' | 'transactions' | 'sort' | 'stores' | 'tags' | 'import' | 'upload'
+export type Screen = 'overview' | 'transactions' | 'sort' | 'stores' | 'tags' | 'owed' | 'import' | 'upload'
 export type Go = (screen: Screen, filter?: TxFilter) => void
 
 const NAV: [Screen, string][] = [
@@ -68,6 +69,7 @@ const NAV: [Screen, string][] = [
   ['sort', '❓ To sort'],
   ['stores', '🏬 Stores'],
   ['tags', '🏷️ Tags'],
+  ['owed', '🤝 Owed to me'],
   ['import', '📥 Import'],
   ['upload', '⬆️ Upload'],
 ]
@@ -122,6 +124,7 @@ function Shell() {
         {screen === 'sort' && <Transactions sorting initial={{}} />}
         {screen === 'stores' && <StoresScreen />}
         {screen === 'tags' && <TagsScreen />}
+        {screen === 'owed' && <OwedScreen go={go} />}
         {screen === 'import' && <ImportScreen go={go} />}
         {screen === 'upload' && <UploadScreen go={go} />}
       </main>
