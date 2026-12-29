@@ -42,6 +42,10 @@ export type Fix = {
   creditFor?: string | null
   /** Items with their own category; whatever is left stays in the purchase's category. */
   splits?: Split[]
+  /** Someone owes you (part of) this purchase. `paid` notes money they gave back outside the cards (cash…). */
+  owed?: { who: string; amount: number; paid?: { date: string; amount: number; note?: string }[] }
+  /** Money in that's someone paying you back, put towards what they owe (purchase ids). */
+  repays?: { who: string; items: { for: string; amount: number }[] }
 }
 
 export type Statement = {

@@ -45,10 +45,11 @@ Open http://localhost:4300 and log in with your Household Hub email and password
 5. **Fees and Prime:** annual membership fees, interest and late fees sort into **Fees** on their own; the Amazon Prime membership ("AMAZON PRIME*…") into **Subscriptions**.
 6. **Split a purchase** (Amazon orders, say): open it, **✂️ Split into items**, and give items their own category and amount ("trash bags · Household · $11"). Chase's memo fills in the item names. Whatever's left stays in the purchase's category. Totals and uploads use the items.
 7. **Personal and tags:** in any transaction, choose **🔒 Personal** to keep it out of the family budget, and add tags like `#Mom` to see what went to whom (**Tags**).
-8. **Transactions:** click **Date** or **Amount** at the top of the list to sort by it; click again to flip.
-9. **Overview:** month or year, family / personal / both, by month and by category, and the stores you're watching (TJMaxx, HomeGoods). Click a category to see its purchases.
-10. **Upload:** each month's family totals. **Upload all** does every new or changed month at once. Uploading a month again replaces it. Unsorted purchases count as **Other** until sorted.
-11. **Back up** (Import screen) now and then: clearing the browser's data deletes the transactions. **Restore** brings a backup back.
+8. **Transactions:** filter by month, category, card, whose (family or personal), tag or store, or search. The bar above the list adds up what's shown: **👪 Family** (pay it from the joint account), **🔒 Personal** (from your own) and **🤝 Owed to you**. Click **Date** or **Amount** at the top of the list to sort by it; click again to flip.
+9. **Owed to me:** when you pay for someone, open the purchase and tick **🤝 Someone owes me for this**: who, and how much (all of it, or part, like half a dinner). That part isn't your spending. When they pay you back (a Zelle or Venmo in), pick **💵 Paid back** and who sent it: it's put towards what they owe, oldest first, and you can change the amounts. The **🤝 Owed to me** tab shows each person: what they owe, what's been paid and when, and what's left. **Mark paid** notes money given back another way, like cash.
+10. **Overview:** month or year, family / personal / both, by month and by category, and the stores you're watching (TJMaxx, HomeGoods). Click a category to see its purchases.
+11. **Upload:** each month's family totals. **Upload all** does every new or changed month at once. Uploading a month again replaces it. Unsorted purchases count as **Other** until sorted.
+12. **Back up** (Import screen) now and then: clearing the browser's data deletes the transactions. **Restore** brings a backup back.
 
 Sorting order: your fix → "return" in the memo → fees and Prime → bank rules → the store list (spellings) → the store's category → the app it was paid through (DoorDash → Food Delivery, Toast → Dining) → Chase's own category → To sort. Money back then follows the purchase it's for.
 

@@ -39,6 +39,9 @@ export const CATEGORIES: Category[] = [
   { name: 'Paycheck', icon: '💰', kind: 'income' },
   // Something you're sending back: not spending, since the money comes back. The refund is matched to it.
   { name: 'Returns', icon: '↩️', kind: 'skip' },
+  // Someone owes you this (you paid for them), and their paying you back: neither is your spending. See the Owed tab.
+  { name: 'Owed to me', icon: '🤝', kind: 'skip' },
+  { name: 'Paid back', icon: '💵', kind: 'skip' },
   { name: 'Investment', icon: '📈', kind: 'skip' },
   { name: 'Credit Card Payment', icon: '💳', kind: 'skip' },
   { name: 'Skip', icon: '🚫', kind: 'skip' },

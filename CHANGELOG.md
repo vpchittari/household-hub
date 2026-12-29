@@ -2,6 +2,14 @@
 
 One entry per weekly release, newest first.
 
+## 0.13.0: Money: who pays what, and money owed to you (2026-12-29)
+
+- **Filters:** Transactions can be filtered by whose (family or personal), tag and store, along with month, category, card and search. **Clear filters** resets them.
+- **Who pays:** a bar adds up what's shown: 👪 Family (pay from the joint account), 🔒 Personal (from your own) and 🤝 Owed to you.
+- **🤝 Someone owes me for this:** mark a purchase, or part of one, as owed by someone. That part isn't your spending or uploaded.
+- **💵 Paid back:** mark money in (a Zelle or Venmo) as paid back by someone. It's put towards what they owe, oldest first, and you can change the amounts.
+- **New tab: 🤝 Owed to me.** Each person, what they owe, what's been paid and when, and what's left (not paid, partly paid, paid). **Mark paid** for cash.
+
 ## 0.12.3: Money: Credits category, sort by amount (2026-12-27)
 
 - **🎟️ Credits:** the card's own credits and offers (Peloton credit, Dining credit, "Offer:…") now go in their own category, which takes them off the family total. Each still shows the purchase it's for. A store's refund still comes off that purchase's category.
