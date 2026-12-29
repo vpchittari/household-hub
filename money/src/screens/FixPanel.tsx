@@ -11,7 +11,8 @@ const MAIN = ['Groceries', 'Food Delivery', 'Dining', 'Thrifting', 'Shopping', '
 
 /**
  * Fix one transaction: its store, category, family or personal, tags and a
- * note. "Always" saves the store and category to the shared store list, so
+ * note. "Save this one" changes only this purchase; "Always" also saves the
+ * store and category to the shared store list, so
  * every purchase there (on both Macs) is sorted the same way.
  */
 export function FixPanel({ row, onClose, onSaved }: { row: Sorted; onClose: () => void; onSaved: () => void }) {
@@ -24,7 +25,6 @@ export function FixPanel({ row, onClose, onSaved }: { row: Sorted; onClose: () =
   const [note, setNote] = useState(row.note)
   const [more, setMore] = useState(!MAIN.includes(row.category ?? 'Other'))
   const known = stores.find((s) => s.name.toLowerCase() === store.trim().toLowerCase())
-  const [always, setAlways] = useState(!known?.ask && row.how !== 'store')
   // Money back on a card: which purchase it's for.
   const isCredit = row.credit !== undefined
   const [creditFor, setCreditFor] = useState<string | null>(row.credit?.for ?? null)
@@ -68,9 +68,10 @@ export function FixPanel({ row, onClose, onSaved }: { row: Sorted; onClose: () =
   // The spelling to remember for this store, e.g. "Tj's Max" from "TJ'S MAX #0412 PHILADELPHIA PA".
   const spelling = cleanName(splitVia(row.raw).rest)
   const canAlways = !target && !owedFull && !isPayback && category !== 'Owed to me' && !!category && !!store.trim() && !known?.ask && !['Paycheck', 'Credit Card Payment', 'Investment'].includes(category)
-  const others = canAlways && always ? rows.filter((r) => r.id !== row.id && r.category !== category && (r.store.toLowerCase() === store.trim().toLowerCase() || hasAlias(splitVia(r.raw).rest, spelling))).length : 0
+  const others = canAlways ? rows.filter((r) => r.id !== row.id && r.category !== category && (r.store.toLowerCase() === store.trim().toLowerCase() || hasAlias(splitVia(r.raw).rest, spelling))).length : 0
 
-  const save = async () => {
+  const blocked = busy || !(category || target || owedFull) || !!splitProblem || !!payProblem
+  const save = async (always: boolean) => {
     setBusy(true)
     setProblem(null)
     try {
@@ -314,21 +315,23 @@ export function FixPanel({ row, onClose, onSaved }: { row: Sorted; onClose: () =
         <input className={`${field} mt-1 w-full`} value={note} maxLength={120} onChange={(e) => setNote(e.target.value)} />
       </label>
 
-      {canAlways && (
-        <label className="mt-3 flex gap-2 border-t border-stone-100 pt-3 text-sm">
-          <input type="checkbox" checked={always} onChange={(e) => setAlways(e.target.checked)} className="mt-0.5 size-4 accent-brand-700" />
-          <span>
-            <b>Always:</b> {store.trim()} → {category}
-            <span className="block text-[11.5px] text-stone-500">
-              Family by default.{others > 0 && ` Also changes ${others} other${others === 1 ? '' : 's'} here.`} Saved to the shared store list, so the other Mac knows too.
-            </span>
-          </span>
-        </label>
-      )}
       {problem && <p className="mt-2 text-sm text-rose-700">{problem}</p>}
-      <button type="button" disabled={busy || !(category || target || owedFull) || !!splitProblem || !!payProblem} onClick={save} className={`${button} mt-3 w-full`}>
-        {busy ? 'Saving…' : 'Save · next ›'}
+      {!(category || target || owedFull) && (
+        <p className="mt-3 text-[12px] text-amber-800">{owedOn ? 'Pick a category for your part, or make all of it owed.' : 'Pick a category to save.'}</p>
+      )}
+      <button type="button" disabled={blocked} onClick={() => save(false)} className={`${button} mt-3 w-full`}>
+        {busy ? 'Saving…' : canAlways ? 'Save just this one · next ›' : 'Save · next ›'}
       </button>
+      {canAlways && (
+        <>
+          <button type="button" disabled={blocked} onClick={() => save(true)} className="mt-2 w-full rounded-xl border border-brand-700 bg-white px-4 py-2 text-sm font-extrabold text-brand-700 hover:bg-brand-50 disabled:opacity-50">
+            Save + always: {store.trim()} → {category}
+          </button>
+          <p className="mt-1 text-[11.5px] text-stone-500">
+            “Always” saves a rule to the shared store list, so the other Mac knows too.{others > 0 && ` It also changes ${others} other${others === 1 ? '' : 's'} here.`}
+          </p>
+        </>
+      )}
       <p className="mt-2 text-[11.5px] text-stone-500">Personal, tags and notes are for this purchase only, and stay on this Mac.</p>
     </section>
   )

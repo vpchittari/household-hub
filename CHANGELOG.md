@@ -2,6 +2,11 @@
 
 One entry per weekly release, newest first.
 
+## 0.13.1: Money: save once or always (2026-12-29)
+
+- Fixing a transaction now has two buttons: **Save just this one** changes only that purchase; **Save + always: Store → Category** also saves a rule to the shared store list and says how many others it changes. "Always" is no longer ticked for you.
+- When Save is greyed out, it says why (pick a category).
+
 ## 0.13.0: Money: who pays what, and money owed to you (2026-12-29)
 
 - **Filters:** Transactions can be filtered by whose (family or personal), tag and store, along with month, category, card and search. **Clear filters** resets them.
