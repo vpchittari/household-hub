@@ -22,7 +22,7 @@ type Money = {
   txs: Tx[]
   uploads: BudgetMonth[]
   /** Adds what's new; returns how many, and how many bank lines got a Venmo note. */
-  addTxs: (txs: Tx[]) => Promise<{ added: number; noted: number }>
+  addTxs: (txs: Tx[], opts?: { updateMemos?: boolean }) => Promise<{ added: number; noted: number; memos: number }>
   replaceAll: (txs: Tx[]) => Promise<void>
   setFix: (ids: string[], fix: Fix) => Promise<void>
   saveStore: (store: Store & { id?: string }) => Promise<void>
@@ -99,11 +99,20 @@ export function MoneyProvider({ session, children }: { session: Session; childre
       txs,
       uploads,
       refreshUploads,
-      addTxs: async (incoming) => {
+      addTxs: async (incoming, opts) => {
         const have = new Set(txs.map((t) => t.id))
         const fresh = incoming.filter((t) => !have.has(t.id))
+        // The same file downloaded again with memos (what each purchase was): take the new memo. Your fixes stay.
+        const memoOf = new Map(opts?.updateMemos ? incoming.filter((t) => have.has(t.id) && t.memo).map((t) => [t.id, t.memo]) : [])
+        let memos = 0
+        const updated = txs.map((t) => {
+          const memo = memoOf.get(t.id)
+          if (!memo || memo === t.memo) return t
+          memos++
+          return { ...t, memo }
+        })
         // Venmo says who and what for: write it as a note on the bank's Venmo lines, unless you wrote one.
-        const merged = [...txs, ...fresh]
+        const merged = [...updated, ...fresh]
         const notes = venmoNotes(merged)
         let noted = 0
         const all = merged.map((t) => {
@@ -112,9 +121,9 @@ export function MoneyProvider({ session, children }: { session: Session; childre
           noted++
           return { ...t, fix: { ...t.fix, note } }
         })
-        await saveTxs(all.filter((t, i) => i >= txs.length || t !== merged[i]))
+        await saveTxs(all.filter((t, i) => i >= txs.length || t !== txs[i]))
         setTxs(all)
-        return { added: fresh.length, noted }
+        return { added: fresh.length, noted, memos }
       },
       replaceAll: async (all) => {
         await clearTxs()

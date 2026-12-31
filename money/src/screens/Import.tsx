@@ -19,7 +19,7 @@ const CHASE_CARDS = ['Prime', 'Reserve', 'Sapphire']
 export function ImportScreen({ go }: { go: Go }) {
   const { txs, addTxs, replaceAll, stores } = useMoney()
   const [pending, setPending] = useState<Pending[]>([])
-  const [result, setResult] = useState<{ added: number; noted: number; sorted: number; toSort: number } | null>(null)
+  const [result, setResult] = useState<{ added: number; noted: number; memos: number; sorted: number; toSort: number } | null>(null)
   const [dragging, setDragging] = useState(false)
   const input = useRef<HTMLInputElement>(null)
   const restore = useRef<HTMLInputElement>(null)
@@ -48,6 +48,11 @@ export function ImportScreen({ go }: { go: Go }) {
   const ready = pending.filter((p) => p.statement && (p.statement.format !== 'chase' || p.account))
   const incoming = ready.flatMap((p) => p.statement!.txs).filter((t, i, all) => !have.has(t.id) && all.findIndex((x) => x.id === t.id) === i)
   const needCard = pending.some((p) => p.statement?.format === 'chase' && !p.account)
+  // Lines already here whose file now has a different memo (downloaded again after writing what each purchase was).
+  const memoOf = new Map(txs.map((t) => [t.id, t.memo]))
+  const newMemos = ready.flatMap((p) => p.statement!.txs).filter((t, i, all) => have.has(t.id) && t.memo && t.memo !== memoOf.get(t.id) && all.findIndex((x) => x.id === t.id) === i)
+  const [updateMemos, setUpdateMemos] = useState(true)
+  const memoCount = updateMemos ? newMemos.length : 0
   const bankLines = incoming.filter((t) => t.account === 'Bank').map((t) => sortTx(t, stores))
   const bankGroup = (kind: 'Credit Card Payment' | 'Paycheck' | 'Target', label: string) => {
     const rows = bankLines.filter((r) => r.category === kind || (kind === 'Paycheck' && categoryOf(r.category)?.kind === 'income'))
@@ -56,11 +61,11 @@ export function ImportScreen({ go }: { go: Go }) {
 
   const commit = async () => {
     for (const p of ready) if (p.statement?.format === 'chase') rememberCard(cardDigits(p.name), p.account)
-    const { added, noted } = await addTxs(incoming)
+    const { added, noted, memos } = await addTxs([...incoming, ...newMemos], { updateMemos })
     // Sorted together with what's already here, so a bank line for a Venmo payment is seen as one.
     const fresh = new Set(incoming.map((t) => t.id))
     const sorted = sortAll([...txs, ...incoming], stores).filter((r) => fresh.has(r.id))
-    setResult({ added, noted, sorted: sorted.filter((r) => r.category).length, toSort: sorted.filter((r) => !r.category).length })
+    setResult({ added, noted, memos, sorted: sorted.filter((r) => r.category).length, toSort: sorted.filter((r) => !r.category).length })
     setPending([])
   }
 
@@ -158,8 +163,21 @@ export function ImportScreen({ go }: { go: Go }) {
               </div>
             )}
             {needCard && <p className="mt-2 text-sm text-amber-800">Pick which Chase card each file is. It's remembered for next time.</p>}
-            <button type="button" className={`${button} mt-3 w-full`} disabled={incoming.length === 0 || needCard} onClick={commit}>
-              {incoming.length ? `Add ${incoming.length} transactions` : 'Nothing new to add'}
+            {newMemos.length > 0 && (
+              <label className="mt-3 flex items-start gap-2 rounded-xl bg-brand-50 p-2.5 text-sm">
+                <input type="checkbox" checked={updateMemos} onChange={(e) => setUpdateMemos(e.target.checked)} className="mt-0.5 size-4 accent-brand-700" />
+                <span>
+                  <b>
+                    Update the memo on {newMemos.length} already here
+                  </b>
+                  <span className="block text-xs text-stone-600">
+                    This file has new memos (like “{newMemos[0].memo.slice(0, 40)}”). Your categories, notes, tags and splits stay as they are.
+                  </span>
+                </span>
+              </label>
+            )}
+            <button type="button" className={`${button} mt-3 w-full`} disabled={(incoming.length === 0 && memoCount === 0) || needCard} onClick={commit}>
+              {[incoming.length && `Add ${incoming.length} transactions`, memoCount && `update ${memoCount} memo${memoCount === 1 ? '' : 's'}`].filter(Boolean).join(' and ').replace(/^u/, 'U') || 'Nothing new to add'}
             </button>
           </Card>
         )}
@@ -167,7 +185,8 @@ export function ImportScreen({ go }: { go: Go }) {
         {result && (
           <p className="rounded-xl border border-green-200 bg-green-50 p-3 text-sm text-green-800" role="status">
             ✓ {result.added} new transactions · {result.sorted} sorted · <b>{result.toSort} to sort</b>
-            {result.noted > 0 && ` · ${result.noted} Venmo note${result.noted === 1 ? '' : 's'} added to the bank`}{' '}
+            {result.noted > 0 && ` · ${result.noted} Venmo note${result.noted === 1 ? '' : 's'} added to the bank`}
+            {result.memos > 0 && ` · ${result.memos} memo${result.memos === 1 ? '' : 's'} updated`}{' '}
             {result.toSort > 0 && (
               <button type="button" className="font-bold underline" onClick={() => go('sort')}>
                 Sort them now →
