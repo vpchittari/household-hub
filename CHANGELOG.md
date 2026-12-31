@@ -2,6 +2,14 @@
 
 One entry per weekly release, newest first.
 
+## 0.15.0: Money: returns to track, new tiles, pay your cards (2026-12-31)
+
+- **↩️ Returning this** on any purchase: all of it or how much. In a split purchase, tick ↩️ on the items going back (one item from an Amazon order). That part waits in Returns, not counted as spending, and the refund cancels it out when it comes.
+- **Owed to me → Returns:** everything going back, how much, when it was refunded, and what's still waiting. **Mark refunded** for store credit or a gift card.
+- **Overview tiles:** Total spending · Personal spending · Income · Investments · Not sorted.
+- **💳 Pay your cards** at the bottom of Overview: set each card's closing day once, pick a statement (the last six, or the one still open), and see the total split into what to pay from the joint account (family) and from yours (personal), plus owed to you, returns and not sorted.
+- Transactions can be filtered to a statement's dates (from Pay your cards).
+
 ## 0.14.0: Money: Venmo statements (2026-12-31)
 
 - **Import Venmo's monthly CSV.** The bank only says "VENMO PAYMENT" or "VENMO CASHOUT"; Venmo's file now adds a note to those bank lines saying who and what for:
