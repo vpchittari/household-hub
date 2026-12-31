@@ -4,6 +4,7 @@ import { supabase } from '../../src/lib/supabase'
 import type { BudgetMonth, Member, MoneyStore } from '../../src/lib/database.types'
 import { DEFAULT_STORES, type Store } from '../../src/core/money/stores'
 import { partsOf, sortAll, type Sorted } from '../../src/core/money/sort'
+import { venmoNotes } from '../../src/core/money/venmo'
 import { clearTxs, loadTxs, saveTxs, type Fix, type Tx } from './local'
 
 /**
@@ -20,7 +21,8 @@ type Money = {
   parts: Sorted[]
   txs: Tx[]
   uploads: BudgetMonth[]
-  addTxs: (txs: Tx[]) => Promise<number>
+  /** Adds what's new; returns how many, and how many bank lines got a Venmo note. */
+  addTxs: (txs: Tx[]) => Promise<{ added: number; noted: number }>
   replaceAll: (txs: Tx[]) => Promise<void>
   setFix: (ids: string[], fix: Fix) => Promise<void>
   saveStore: (store: Store & { id?: string }) => Promise<void>
@@ -100,9 +102,19 @@ export function MoneyProvider({ session, children }: { session: Session; childre
       addTxs: async (incoming) => {
         const have = new Set(txs.map((t) => t.id))
         const fresh = incoming.filter((t) => !have.has(t.id))
-        await saveTxs(fresh)
-        setTxs([...txs, ...fresh])
-        return fresh.length
+        // Venmo says who and what for: write it as a note on the bank's Venmo lines, unless you wrote one.
+        const merged = [...txs, ...fresh]
+        const notes = venmoNotes(merged)
+        let noted = 0
+        const all = merged.map((t) => {
+          const note = notes.get(t.id)
+          if (!note || t.fix?.note) return t
+          noted++
+          return { ...t, fix: { ...t.fix, note } }
+        })
+        await saveTxs(all.filter((t, i) => i >= txs.length || t !== merged[i]))
+        setTxs(all)
+        return { added: fresh.length, noted }
       },
       replaceAll: async (all) => {
         await clearTxs()

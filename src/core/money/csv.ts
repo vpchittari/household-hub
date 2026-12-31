@@ -6,13 +6,13 @@
  * a deposit is negative, whatever sign the bank used.
  */
 
-export type StatementFormat = 'chase' | 'amex' | 'bank' | 'mastercard'
+export type StatementFormat = 'chase' | 'amex' | 'bank' | 'mastercard' | 'venmo'
 
 /** One transaction as read from a file, before sorting. */
 export type Tx = {
   /** Stable id: the same line in an overlapping file gets the same id, so it isn't added twice. */
   id: string
-  /** "Prime", "Reserve", "Sapphire", "Amex", "Mastercard", "Bank". */
+  /** "Prime", "Reserve", "Sapphire", "Amex", "Mastercard", "Venmo", "Bank". */
   account: string
   /** 'YYYY-MM-DD' */
   date: string
@@ -25,6 +25,8 @@ export type Tx = {
   /** Money out: positive = spent, negative = refund or money in. */
   amount: number
   file: string
+  /** Venmo only: what paid for it ("Checking *1111", "Venmo balance"), or where money in went. */
+  source?: string
   /** What you changed by hand. */
   fix?: Fix
 }
@@ -133,6 +135,8 @@ export const cardDigits = (fileName: string) => fileName.match(/(?<!\d)(\d{4})(?
  */
 export function readStatement(text: string, fileName: string, account?: string): Statement {
   const rows = parseCsv(text)
+  const venmoAt = rows.slice(0, 12).findIndex((r) => r.some((c) => c.toLowerCase() === 'datetime') && r.some((c) => c.toLowerCase() === 'amount (total)'))
+  if (venmoAt >= 0) return readVenmo(rows, venmoAt, fileName)
   // The header is the first row with "Description" and "Amount" (or Debit) (the bank's file has 3 lines before it).
   const headerAt = rows.slice(0, 12).findIndex((r) => {
     const cells = r.map((c) => c.toLowerCase())
@@ -191,4 +195,39 @@ export function readStatement(text: string, fileName: string, account?: string):
   }
   const dates = txs.map((t) => t.date).sort()
   return { format, txs, payments, from: dates[0] ?? null, to: dates.at(-1) ?? null }
+}
+
+/**
+ * Venmo's monthly statement: a few lines before the header, a blank first
+ * column, and a long note at the end. Each payment becomes "VENMO TO JAKE"
+ * or "VENMO FROM JAKE" with the Venmo note as its memo. Transfers to your
+ * bank are kept as "VENMO TRANSFER TO BANK" (sorted as Skip: it's your own
+ * money moving). Only finished ones count, not pending or cancelled.
+ */
+function readVenmo(rows: string[][], headerAt: number, fileName: string): Statement {
+  const header = rows[headerAt].map((c) => c.toLowerCase())
+  const col = (name: string) => header.indexOf(name)
+  const at = (r: string[], name: string) => (col(name) >= 0 ? (r[col(name)] ?? '').trim() : '')
+  const txs: Tx[] = []
+  for (const r of rows.slice(headerAt + 1)) {
+    const id = at(r, 'id')
+    const date = parseDate(at(r, 'datetime'))
+    const value = parseAmount(at(r, 'amount (total)'))
+    if (!id || !date || value === null) continue
+    if (/cancel|fail|pending|declin/i.test(at(r, 'status'))) continue
+    const type = at(r, 'type')
+    // Money out is plus, as everywhere else.
+    const amount = Math.round(-value * 100) / 100 + 0
+    let raw: string
+    if (/transfer/i.test(type)) raw = amount > 0 ? 'VENMO TRANSFER TO BANK' : 'VENMO TRANSFER FROM BANK'
+    else {
+      // A charge is asked for by the other person: who they are flips.
+      const charge = /charge|request/i.test(type)
+      const other = (amount > 0) !== charge ? at(r, 'to') : at(r, 'from')
+      raw = `VENMO ${amount > 0 ? 'TO' : 'FROM'} ${other.toUpperCase() || type.toUpperCase()}`.trim()
+    }
+    txs.push({ id: `Venmo|${id}`, account: 'Venmo', date, raw, memo: at(r, 'note'), bankCategory: '', amount, file: fileName, source: at(r, 'funding source') || at(r, 'destination') })
+  }
+  const dates = txs.map((t) => t.date).sort()
+  return { format: 'venmo', txs, payments: 0, from: dates[0] ?? null, to: dates.at(-1) ?? null }
 }

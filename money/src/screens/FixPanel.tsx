@@ -312,7 +312,7 @@ export function FixPanel({ row, onClose, onSaved }: { row: Sorted; onClose: () =
 
       <label className="mt-3 block text-[12.5px] font-bold text-stone-600">
         Note
-        <input className={`${field} mt-1 w-full`} value={note} maxLength={120} onChange={(e) => setNote(e.target.value)} />
+        <input className={`${field} mt-1 w-full`} value={note} maxLength={400} onChange={(e) => setNote(e.target.value)} />
       </label>
 
       {problem && <p className="mt-2 text-sm text-rose-700">{problem}</p>}

@@ -1,6 +1,7 @@
 import { categoryOf } from './categories'
 import type { Tx } from './csv'
 import { cleanName, matchStore, norm, splitVia, type Store } from './stores'
+import { paidFromOutside, venmoPerson } from './venmo'
 
 /**
  * Sorting a transaction: which store, which category, family or personal,
@@ -17,7 +18,7 @@ export type Sorted = Tx & {
   tags: string[]
   note: string
   /** Why it got its category, shown as a hint. */
-  how: 'you' | 'rule' | 'store' | 'app' | 'bank' | 'chase' | 'credit' | 'none'
+  how: 'you' | 'rule' | 'store' | 'app' | 'bank' | 'chase' | 'credit' | 'venmo' | 'none'
   /** The store says always ask (Venmo, Wawa) and you haven't said yet. */
   ask: boolean
   /** Money back on a card (a statement credit or refund): the purchase it's for, if known. */
@@ -34,6 +35,8 @@ const RULES: { re: RegExp; store?: string; category: string }[] = [
     re: /\b(ANNUAL|MEMBERSHIP|LATE|FOREIGN TRANS(ACTION)?|CASH ADVANCE|BALANCE TRANSFER|OVERDRAFT|RETURNED PAYMENT|MONTHLY (SERVICE|MAINTENANCE)|ATM|WIRE|SERVICE) FEE|INTEREST CHARGE|FINANCE CHARGE|PURCHASE INTEREST/i,
     category: 'Fees',
   },
+  // Moving your own money between Venmo and the bank.
+  { re: /^VENMO TRANSFER (TO|FROM) BANK$/, store: 'Venmo transfer', category: 'Skip' },
   // The Prime membership itself, not Amazon shopping.
   { re: /AMAZON PRIME|AMZN PRIME|PRIME VIDEO|PRIME MEMBERSHIP|PRIMEVIDEO/i, store: 'Amazon Prime', category: 'Subscriptions' },
 ]
@@ -77,10 +80,18 @@ export function sortTx(tx: Tx, stores: Store[]): Sorted {
   const named = fix.store ? (stores.find((s) => s.name.toLowerCase() === fix.store!.toLowerCase()) ?? null) : null
   const matched = named ?? (bankRule ? null : (matchStore(rest, stores) ?? (via ? null : matchStore(tx.raw, stores))))
   const rule = RULES.find((r) => r.re.test(tx.raw))
-  const store = fix.store || rule?.store || matched?.name || bankRule?.store || cleanName(rest)
+  const person = tx.account === 'Venmo' ? venmoPerson(tx) : ''
+  const store = fix.store || rule?.store || person || matched?.name || bankRule?.store || cleanName(rest)
 
   const out = (category: string | null, how: Sorted['how'], ask = false): Sorted => ({ ...tx, ...base, store, via, category, how, ask })
   if (fix.category) return out(fix.category, 'you')
+  if (person) {
+    const venmo = (category: string | null, how: Sorted['how'], ask = false): Sorted => ({ ...out(category, how, ask), via: 'Venmo' })
+    // Already on the bank (or card) statement: paid from it, or money that went on to the bank. The bank line counts.
+    if (tx.amount < 0 || paidFromOutside(tx)) return venmo('Skip', 'venmo')
+    // Paid from the Venmo balance: never reaches the bank, so it's sorted here.
+    return venmo(null, 'none', true)
+  }
   // You wrote "return" in the card's memo (Chase): it's going back.
   if (tx.amount > 0 && RETURN_MEMO.test(tx.memo)) return out('Returns', 'rule')
   if (rule) return out(rule.category, 'rule')
@@ -94,7 +105,7 @@ export function sortTx(tx: Tx, stores: Store[]): Sorted {
 }
 
 /** Money back on a card: a statement credit ("DINING CREDIT"), an offer or a refund. Card payments were skipped on import. */
-export const isCredit = (t: Sorted) => t.account !== 'Bank' && t.amount < 0 && t.how !== 'you' && t.how !== 'rule'
+export const isCredit = (t: Sorted) => t.account !== 'Bank' && t.account !== 'Venmo' && t.amount < 0 && t.how !== 'you' && t.how !== 'rule'
 
 const NOT_A_NAME = new Set(['CREDIT', 'CREDITS', 'OFFER', 'STATEMENT', 'AMEX', 'MONTH', 'YEAR', 'REFUND', 'RETURN', 'PURCHASE', 'THE', 'AND', 'FOR', 'PAYMENT', 'ADJUSTMENT', 'COM', 'WWW', 'ANNUAL', 'MONTHLY'])
 const wordsOf = (s: string) => norm(s).split(' ').filter((w) => w.length >= 3 && !/\d/.test(w) && !NOT_A_NAME.has(w))

@@ -2,6 +2,14 @@
 
 One entry per weekly release, newest first.
 
+## 0.14.0: Money: Venmo statements (2026-12-31)
+
+- **Import Venmo's monthly CSV.** The bank only says "VENMO PAYMENT" or "VENMO CASHOUT"; Venmo's file now adds a note to those bank lines saying who and what for:
+  - a payment from the bank: "Venmo to Jake: moving" (same amount, a few days before);
+  - money moved into the bank: matched to the Venmo transfer of the same amount a few days before, with the payments it was made of, since the previous transfer or until they add up: "Venmo $1,000.00: Dec 10 Sister $300.00 “tickets” · Dec 9 Friend $700.00". If they don't add up exactly, it says so.
+- Works whichever file you import first. Notes are ordinary notes you can edit; a note you wrote is never replaced. Notes can now be longer.
+- Nothing is counted twice: the bank line counts, and Venmo's own lines for the same money are skipped. Payments made from your Venmo balance (never on the bank) are sorted from Venmo.
+
 ## 0.13.1: Money: save once or always (2026-12-29)
 
 - Fixing a transaction now has two buttons: **Save just this one** changes only that purchase; **Save + always: Store → Category** also saves a rule to the shared store list and says how many others it changes. "Always" is no longer ticked for you.
