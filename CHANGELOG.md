@@ -2,6 +2,13 @@
 
 One entry per weekly release, newest first.
 
+## 0.15.1: Money: hide cards, updated memos, quicker tags (2026-12-31)
+
+- **Pay your cards:** ✕ hides a card you don't use; **Show hidden** brings it back. Remembered on each Mac.
+- **Import a file again with memos:** if a statement you already imported now has memos (what each purchase was), the import offers to update them. Categories, notes, tags and splits stay.
+- **Tags save right away** when you add (Enter, a comma, or clicking away) or remove one.
+- **Save is always in view:** the fix panel scrolls on its own, with the save buttons pinned at the bottom.
+
 ## 0.15.0: Money: returns to track, new tiles, pay your cards (2026-12-31)
 
 - **↩️ Returning this** on any purchase: all of it or how much. In a split purchase, tick ↩️ on the items going back (one item from an Amazon order). That part waits in Returns, not counted as spending, and the refund cancels it out when it comes.

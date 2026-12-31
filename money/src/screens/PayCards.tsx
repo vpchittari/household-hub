@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { breakdown, recentCycles } from '../../../src/core/money/statements'
 import type { Go } from '../App'
 import { useMoney } from '../data'
-import { closeDays, saveCloseDay } from '../local'
+import { closeDays, hiddenCards, saveCloseDay, saveHiddenCards } from '../local'
 import { Card, field, money } from '../ui'
 
 /** "2026-11-23" → "11/23/26", as on the statement. */
@@ -15,14 +15,29 @@ const short = (iso: string) => `${Number(iso.slice(5, 7))}/${Number(iso.slice(8,
  */
 export function PayCards({ go }: { go: Go }) {
   const { parts, rows } = useMoney()
-  const cards = [...new Set(rows.map((r) => r.account))].filter((a) => a !== 'Bank' && a !== 'Venmo').sort()
+  const allCards = [...new Set(rows.map((r) => r.account))].filter((a) => a !== 'Bank' && a !== 'Venmo').sort()
+  const [hidden, setHidden] = useState(hiddenCards)
+  const [showHidden, setShowHidden] = useState(false)
+  const cards = allCards.filter((c) => showHidden || !hidden.includes(c))
+  const hide = (card: string, on: boolean) => setHidden(saveHiddenCards(on ? [...hidden, card] : hidden.filter((c) => c !== card)))
   const [days, setDays] = useState(closeDays)
   const today = new Date().toLocaleDateString('en-CA')
   const [picked, setPicked] = useState<Record<string, number>>({})
-  if (!cards.length) return null
+  if (!allCards.length) return null
 
   return (
-    <Card title="💳 Pay your cards" right={<span className="text-xs text-stone-500">set each card’s closing day once</span>}>
+    <Card
+      title="💳 Pay your cards"
+      right={
+        hidden.length > 0 ? (
+          <button type="button" className="text-xs font-bold text-brand-700 underline" onClick={() => setShowHidden(!showHidden)}>
+            {showHidden ? 'Hide them again' : `Show ${hidden.length} hidden`}
+          </button>
+        ) : (
+          <span className="text-xs text-stone-500">set each card’s closing day once · ✕ hides a card</span>
+        )
+      }
+    >
       <table className="w-full text-sm" aria-label="Pay your cards">
         <thead>
           <tr className="text-left text-[11px] tracking-wider text-stone-500 uppercase">
@@ -46,7 +61,16 @@ export function PayCards({ go }: { go: Go }) {
             return (
               <tr key={card} className="border-t border-stone-100 align-top">
                 <td className="py-2 pr-2">
-                  <b>{card}</b>
+                  <b className={hidden.includes(card) ? 'text-stone-400' : ''}>{card}</b>
+                  <button
+                    type="button"
+                    aria-label={hidden.includes(card) ? `Show ${card}` : `Hide ${card}`}
+                    title={hidden.includes(card) ? 'Show this card again' : 'Hide this card here'}
+                    className="ml-1.5 text-xs text-stone-400 hover:text-stone-700"
+                    onClick={() => hide(card, !hidden.includes(card))}
+                  >
+                    {hidden.includes(card) ? '↺ show' : '✕'}
+                  </button>
                   <label className="mt-0.5 flex items-center gap-1 text-[11.5px] text-stone-500">
                     closes on day
                     <input

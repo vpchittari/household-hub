@@ -74,6 +74,15 @@ export function FixPanel({ row, onClose, onSaved }: { row: Sorted; onClose: () =
   const canAlways = !target && !owedFull && !retFull && !isPayback && category !== 'Owed to me' && category !== 'Returns' && !!category && !!store.trim() && !known?.ask && !['Paycheck', 'Credit Card Payment', 'Investment'].includes(category)
   const others = canAlways ? rows.filter((r) => r.id !== row.id && r.category !== category && (r.store.toLowerCase() === store.trim().toLowerCase() || hasAlias(splitVia(r.raw).rest, spelling))).length : 0
 
+  // Tags save as soon as you add or remove one (the rest waits for Save).
+  const changeTags = async (next: string[]) => {
+    setTags(next)
+    try {
+      await setFix([row.id], { ...row.fix, tags: next })
+    } catch (e) {
+      setProblem(e instanceof Error ? e.message : String(e))
+    }
+  }
   const blocked = busy || !(category || target || owedFull || retFull) || !!splitProblem || !!payProblem
   const save = async (always: boolean) => {
     setBusy(true)
@@ -329,7 +338,7 @@ export function FixPanel({ row, onClose, onSaved }: { row: Sorted; onClose: () =
       <p className="mt-3 mb-1 text-[12.5px] font-bold text-stone-600">Tags</p>
       <div className="flex flex-wrap items-center gap-1.5">
         {tags.map((t) => (
-          <button key={t} type="button" aria-label={`Remove tag ${t}`} onClick={() => setTags(tags.filter((x) => x !== t))}>
+          <button key={t} type="button" aria-label={`Remove tag ${t}`} onClick={() => changeTags(tags.filter((x) => x !== t))}>
             <Pill tone="violet">#{t} ✕</Pill>
           </button>
         ))}
@@ -340,13 +349,19 @@ export function FixPanel({ row, onClose, onSaved }: { row: Sorted; onClose: () =
           value={tagText}
           onChange={(e) => setTagText(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === 'Enter' && tagText.trim()) {
+            if ((e.key === 'Enter' || e.key === ',') && tagText.trim()) {
               e.preventDefault()
-              setTags(parseTags([...tags, tagText].join(' ')))
+              void changeTags(parseTags([...tags, tagText].join(' ')))
               setTagText('')
             }
           }}
+          onBlur={() => {
+            if (!tagText.trim()) return
+            void changeTags(parseTags([...tags, tagText].join(' ')))
+            setTagText('')
+          }}
         />
+        <span className="text-[11px] text-stone-400">Enter adds · saved right away</span>
       </div>
 
       <label className="mt-3 block text-[12.5px] font-bold text-stone-600">
@@ -354,6 +369,8 @@ export function FixPanel({ row, onClose, onSaved }: { row: Sorted; onClose: () =
         <input className={`${field} mt-1 w-full`} value={note} maxLength={400} onChange={(e) => setNote(e.target.value)} />
       </label>
 
+      <p className="mt-2 text-[11.5px] text-stone-500">Personal, tags and notes are for this purchase only, and stay on this Mac.</p>
+      <div className="sticky bottom-0 -mx-4 -mb-4 mt-3 rounded-b-2xl border-t border-stone-100 bg-white px-4 pt-1 pb-3">
       {problem && <p className="mt-2 text-sm text-rose-700">{problem}</p>}
       {!(category || target || owedFull) && (
         <p className="mt-3 text-[12px] text-amber-800">{owedOn ? 'Pick a category for your part, or make all of it owed.' : 'Pick a category to save.'}</p>
@@ -371,7 +388,7 @@ export function FixPanel({ row, onClose, onSaved }: { row: Sorted; onClose: () =
           </p>
         </>
       )}
-      <p className="mt-2 text-[11.5px] text-stone-500">Personal, tags and notes are for this purchase only, and stay on this Mac.</p>
+      </div>
     </section>
   )
 }

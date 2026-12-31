@@ -214,7 +214,7 @@ export function Transactions({ initial, sorting = false }: { initial: TxFilter; 
       </div>
       {current && (
         <div className="w-[340px] shrink-0">
-          <div className="sticky top-6">
+          <div className="sticky top-6 max-h-[calc(100vh-3rem)] overflow-y-auto rounded-2xl">
             <FixPanel
               key={current.id}
               row={current}

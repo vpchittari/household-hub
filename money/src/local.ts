@@ -69,3 +69,12 @@ export function saveCloseDay(account: string, day: number): Record<string, numbe
   localStorage.setItem(CLOSE_KEY, JSON.stringify(all))
   return all
 }
+
+// Cards hidden from "Pay your cards" (ones you don't use any more).
+const HIDDEN_KEY = 'money.hidden-cards'
+export const hiddenCards = (): string[] => JSON.parse(localStorage.getItem(HIDDEN_KEY) ?? '[]')
+export function saveHiddenCards(cards: string[]): string[] {
+  const list = [...new Set(cards)]
+  localStorage.setItem(HIDDEN_KEY, JSON.stringify(list))
+  return list
+}
