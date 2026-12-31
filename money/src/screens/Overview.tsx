@@ -4,6 +4,7 @@ import { isSpend, monthOf, monthsIn, sum, totalsBy, type Sorted } from '../../..
 import type { Go } from '../App'
 import { CategoryBars, MonthBars, StoreLines } from '../charts'
 import { useMoney } from '../data'
+import { PayCards } from './PayCards'
 import { Card, money, monthName, Pill, Segmented } from '../ui'
 
 type Scope = 'family' | 'personal' | 'both'
@@ -24,9 +25,8 @@ export function Overview({ go }: { go: Go }) {
   const family = period.filter((r) => isSpend(r) && !r.personal)
   const personal = period.filter((r) => isSpend(r) && r.personal)
   const income = period.filter((r) => categoryOf(r.category)?.kind === 'income')
-  const skipped = period.filter((r) => categoryOf(r.category)?.kind === 'skip')
-  // Returns and their refunds cancel out; what's left is still to come back (over all time, refunds can land next month).
-  const returnsDue = sum(rows.filter((r) => r.category === 'Returns'))
+  const investments = period.filter((r) => r.category === 'Investment')
+  const unsorted = period.filter((r) => r.category === null)
 
   const yearMonths = useMemo(() => Array.from({ length: 12 }, (_, i) => `${year}-${String(i + 1).padStart(2, '0')}`), [year])
   const lastWithData = yearMonths.filter((m) => rows.some((r) => monthOf(r.date) === m)).at(-1) ?? `${year}-01`
@@ -43,8 +43,8 @@ export function Overview({ go }: { go: Go }) {
 
   const uploadedAt = uploads.find((u) => u.member_id === me.id && u.month === `${month}-01`)?.uploaded_at
   const prev = months[months.indexOf(month) + 1]
-  const prevFamily = prev ? sum(rows.filter((r) => monthOf(r.date) === prev && isSpend(r) && !r.personal)) : null
-  const change = prevFamily ? Math.round(((sum(family) - prevFamily) / prevFamily) * 100) : null
+  const prevTotal = prev ? sum(rows.filter((r) => monthOf(r.date) === prev && isSpend(r))) : null
+  const change = prevTotal ? Math.round(((sum(family) + sum(personal) - prevTotal) / prevTotal) * 100) : null
 
   if (rows.length === 0)
     return (
@@ -77,30 +77,43 @@ export function Overview({ go }: { go: Go }) {
         </div>
       </div>
 
-      <div className="grid grid-cols-4 gap-3">
+      <div className="grid grid-cols-5 gap-3">
         <Card>
-          <p className="text-sm font-bold text-stone-600">Family spending</p>
-          <p className="text-[26px] font-extrabold">{money(sum(family))}</p>
+          <p className="text-sm font-bold text-stone-600">Total spending</p>
+          <p className="text-[26px] font-extrabold">{money(sum(family) + sum(personal))}</p>
           <p className="text-xs text-stone-500">
-            {view === 'month' && change !== null && `${change <= 0 ? '↓' : '↑'} ${Math.abs(change)}% vs ${monthName(prev!, true)}`}
+            👪 {money(sum(family))} family{unsorted.length ? ` (incl. ${money(sum(unsorted))} not sorted)` : ''}
+            {view === 'month' && change !== null && ` · ${change <= 0 ? '↓' : '↑'} ${Math.abs(change)}% vs ${monthName(prev!, true)}`}
             {view === 'month' && (uploadedAt ? ` · uploaded ${new Date(uploadedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}` : ' · not uploaded')}
           </p>
         </Card>
         <Card>
-          <p className="text-sm font-bold text-stone-600">🔒 Personal</p>
+          <p className="text-sm font-bold text-stone-600">🔒 Personal spending</p>
           <p className="text-[26px] font-extrabold">{money(sum(personal))}</p>
           <p className="text-xs text-stone-500">not in the family budget · stays here</p>
         </Card>
         <Card>
-          <p className="text-sm font-bold text-stone-600">Income</p>
+          <p className="text-sm font-bold text-stone-600">💰 Income</p>
           <p className="text-[26px] font-extrabold">{money(-sum(income))}</p>
           <p className="text-xs text-stone-500">paychecks · stays here</p>
         </Card>
         <Card>
-          <p className="text-sm font-bold text-stone-600">Not counted</p>
-          <p className="text-[26px] font-extrabold text-stone-400">{money(sum(skipped.filter((r) => r.amount > 0)))}</p>
-          <p className="text-xs text-stone-500">card payments, transfers, investments, returns</p>
-          {returnsDue > 0 && <p className="mt-1 text-xs font-bold text-amber-800">↩️ {money(returnsDue)} in returns not refunded yet</p>}
+          <p className="text-sm font-bold text-stone-600">📈 Investments</p>
+          <p className="text-[26px] font-extrabold">{money(sum(investments))}</p>
+          <p className="text-xs text-stone-500">put in, less taken out · not spending</p>
+        </Card>
+        <Card>
+          <p className="text-sm font-bold text-stone-600">❓ Not sorted</p>
+          <p className={`text-[26px] font-extrabold ${unsorted.length ? 'text-amber-700' : 'text-stone-400'}`}>{money(sum(unsorted))}</p>
+          <p className="text-xs text-stone-500">
+            {unsorted.length ? (
+              <button type="button" className="font-bold text-amber-800 underline" onClick={() => go('sort')}>
+                {unsorted.length} to sort →
+              </button>
+            ) : (
+              'all sorted ✓'
+            )}
+          </p>
         </Card>
       </div>
 
@@ -144,6 +157,8 @@ export function Overview({ go }: { go: Go }) {
           )}
         </Card>
       </div>
+
+      <PayCards go={go} />
     </div>
   )
 }

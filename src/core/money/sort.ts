@@ -128,7 +128,7 @@ export function creditCandidates(credit: Sorted, rows: Sorted[]): { row: Sorted;
       if (Math.abs(r.amount - back) < 0.005) score += 2
       else if (r.amount >= back) score += 0.5
       // A refund most likely is for something you marked as a return.
-      if (r.category === 'Returns') score += 1.5
+      if (r.category === 'Returns' || r.fix?.returning || r.fix?.splits?.some((s) => s.returning)) score += 1.5
       score -= daysBefore(credit.date, r.date) / 62
       return { row: r, score }
     })
@@ -148,7 +148,7 @@ export function sortAll(txs: Tx[], stores: Store[]): Sorted[] {
     if (!target) return statement ? { ...r, category: 'Credits', how: 'credit', ask: false, credit: { for: null, guessed: chosen === undefined } } : { ...r, credit: { for: null, guessed: chosen === undefined } }
     return {
       ...r,
-      category: statement ? 'Credits' : target.category,
+      category: statement ? 'Credits' : returnOf(target) > 0 ? 'Returns' : target.category,
       how: 'credit',
       ask: false,
       personal: r.fix?.personal ?? target.personal,
@@ -156,6 +156,14 @@ export function sortAll(txs: Tx[], stores: Store[]): Sorted[] {
       credit: { for: target.id, guessed: chosen === undefined },
     }
   })
+}
+
+/** How much of a purchase is being returned: ticked items, a part, or all of it (Returns). */
+export function returnOf(r: Sorted): number {
+  if (r.amount <= 0) return 0
+  if (r.category === 'Returns' && !r.fix?.splits?.some((s) => s.returning) && !r.fix?.returning?.amount) return r.amount
+  const items = (r.fix?.splits ?? []).filter((s) => s.returning).reduce((n, s) => n + s.amount, 0)
+  return cents(Math.min(r.amount, items + (r.fix?.returning?.amount ?? 0)))
 }
 
 /**
@@ -168,7 +176,9 @@ export function partsOf(rows: Sorted[]): Sorted[] {
     const splits = [
       // The part someone owes you isn't your spending.
       ...(owed?.who.trim() && owed.amount > 0 && r.amount > 0 && r.category !== 'Owed to me' ? [{ item: `${owed.who.trim()} owes`, category: 'Owed to me', amount: Math.min(owed.amount, r.amount) }] : []),
-      ...(r.fix?.splits ?? []),
+      // The part being returned (not split out as an item) isn't spending, unless the money never comes back.
+      ...(r.fix?.returning?.amount && r.amount > 0 && r.category !== 'Returns' ? [{ item: 'returning', category: 'Returns', amount: Math.min(r.fix.returning.amount, r.amount) }] : []),
+      ...(r.fix?.splits ?? []).map((s) => (s.returning ? { ...s, category: 'Returns' } : s)),
     ].filter((s) => s.amount)
     if (!splits.length) return [r]
     const parts: Sorted[] = splits.map((s, i) => ({ ...r, id: `${r.id}#${i + 1}`, amount: s.amount, category: s.category, note: s.item, how: 'you', ask: false }))

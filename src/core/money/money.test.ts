@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { cardDigits, parseAmount, parseCsv, parseDate, readStatement, type Tx } from './csv'
 import { cleanName, DEFAULT_STORES, hasAlias, matchStore, splitVia } from './stores'
-import { people, splitPayment } from './owed'
+import { people, returns, splitPayment } from './owed'
+import { breakdown, cycleEnding, recentCycles } from './statements'
 import { venmoNotes } from './venmo'
-import { creditCandidates, familyTotals, partsOf, parseTags, sortAll, sortTx, totalsBy } from './sort'
+import { creditCandidates, familyTotals, partsOf, parseTags, returnOf, sortAll, sortTx, totalsBy } from './sort'
 
 const BANK = [
   'Date\tABA Num\tCurrency\tAccount Num\tAccount Name\tBeginning Balance\tDeposits and Other Credits\tChecks and Other Debits\tEnding Balance',
@@ -362,4 +363,69 @@ describe('Venmo', () => {
     expect(by('VENMO TRANSFER TO BANK')).toMatchObject({ category: 'Skip', how: 'rule' })
   })
 
+})
+
+describe('returns and paying card statements', () => {
+  const stores = DEFAULT_STORES
+  const tx = (raw: string, amount: number, date: string, account = 'Prime', fix?: Tx['fix']): Tx => ({ id: `${raw}|${date}|${amount}`, account, date, raw, memo: '', bankCategory: '', amount, file: 'x.csv', fix })
+
+  it('tracks an item being returned until its refund comes back', () => {
+    const order = tx('AMAZON MKTPL*0M94Y6MS3', 60, '2026-12-02', 'Prime', {
+      splits: [
+        { item: 'phone case', category: 'Shopping', amount: 20, returning: true },
+        { item: 'trash bags', category: 'Household', amount: 11 },
+      ],
+    })
+    const before = sortAll([order], stores)
+    expect(returnOf(before[0])).toBe(20)
+    // The case isn't spending while it's going back.
+    expect(familyTotals(partsOf(before), '2026-12')).toEqual({ Household: 11, Shopping: 29 })
+    expect(returns(before)[0]).toMatchObject({ items: ['phone case'], amount: 20, refunded: 0, left: 20, state: 'pending' })
+
+    const rows = sortAll([order, tx('AMAZON MKTPL*0M94Y6MS3', -20, '2026-12-12')], stores)
+    expect(rows[1]).toMatchObject({ category: 'Returns', credit: { for: order.id } })
+    expect(returns(rows)[0]).toMatchObject({ refunded: 20, left: 0, state: 'paid' })
+    expect(familyTotals(partsOf(rows), '2026-12')).toEqual({ Household: 11, Shopping: 29 })
+  })
+
+  it('a part returned without items, and money back noted by hand', () => {
+    const rows = sortAll([tx('TJ MAXX #0412', 80, '2026-12-02', 'Amex', { returning: { amount: 30, refunded: [{ date: '2026-12-15', amount: 30, note: 'store credit' }] } })], stores)
+    expect(familyTotals(partsOf(rows), '2026-12')).toEqual({ Thrifting: 50 })
+    expect(returns(rows)[0]).toMatchObject({ amount: 30, left: 0, state: 'paid', refunds: [{ how: 'store credit' }] })
+  })
+
+  it('works out statement dates from the closing day', () => {
+    expect(cycleEnding(22, '2026-12')).toEqual({ from: '2026-11-23', to: '2026-12-22' })
+    expect(cycleEnding(9, '2026-12')).toEqual({ from: '2026-11-10', to: '2026-12-09' })
+    expect(cycleEnding(31, '2027-02')).toEqual({ from: '2027-02-01', to: '2027-02-28' })
+    expect(cycleEnding(5, '2027-01')).toEqual({ from: '2026-12-06', to: '2027-01-05' })
+    const cycles = recentCycles(22, '2026-12-31', 2)
+    expect(cycles).toEqual([
+      { from: '2026-12-23', to: '2027-01-22', open: true },
+      { from: '2026-11-23', to: '2026-12-22', open: false },
+      { from: '2026-10-23', to: '2026-11-22', open: false },
+    ])
+    expect(recentCycles(22, '2026-12-22', 0)[0]).toEqual({ from: '2026-11-23', to: '2026-12-22', open: true })
+  })
+
+  it('splits a statement into what to pay from the joint account and from your own', () => {
+    const rows = partsOf(
+      sortAll(
+        [
+          tx('GIANT FOOD 6012', 200, '2026-11-25'),
+          tx('AMAZON MKTPL*1', 60, '2026-12-01', 'Prime', { splits: [{ item: 'socks', category: 'Shopping', amount: 25 }] }),
+          tx('SEPHORA #1', 25, '2026-12-03', 'Prime', { personal: true }),
+          tx('TICKETMASTER', 40, '2026-12-05', 'Prime', { category: 'Owed to me', owed: { who: 'Sister', amount: 40 } }),
+          tx('MYSTERY SHOP', 15, '2026-12-20'),
+          tx('PRIME CREDIT', -10, '2026-12-21', 'Prime', { creditFor: null, category: 'Credits' }),
+          tx('GIANT FOOD 6012', 99, '2026-12-23'), // next statement
+          tx('GIANT FOOD 6012', 99, '2026-12-10', 'Reserve'), // another card
+        ].map((t) => (t.raw === 'AMAZON MKTPL*1' ? { ...t, fix: { ...t.fix, splits: [{ item: 'socks', category: 'Shopping', amount: 25 }] } } : t)),
+        stores,
+      ).map((r) => (r.raw === 'AMAZON MKTPL*1' ? { ...r, personal: false } : r)),
+    )
+    const b = breakdown(rows, 'Prime', '2026-11-23', '2026-12-22')
+    expect(b).toEqual({ total: 330, family: 250, personal: 25, owed: 40, returns: 0, unsorted: 15, unsortedCount: 1, other: 0 })
+    expect(b.family + b.personal + b.owed + b.returns + b.unsorted + b.other).toBe(b.total)
+  })
 })

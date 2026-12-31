@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { people, type Debt } from '../../../src/core/money/owed'
+import { people, returns, type Debt, type PendingReturn } from '../../../src/core/money/owed'
 import type { Go } from '../App'
 import { useMoney } from '../data'
 import { Card, dayName, field, ghostButton, money, Pill } from '../ui'
@@ -15,6 +15,17 @@ export function OwedScreen({ go }: { go: Go }) {
   const everyone = people(rows)
   const [showPaid, setShowPaid] = useState(false)
   const total = everyone.reduce((n, p) => n + p.left, 0)
+  const back = returns(rows)
+  const backLeft = back.reduce((n, r) => n + r.left, 0)
+  // Money back that isn't on the card (a gift card, store credit, cash): noted on the purchase.
+  const noteRefund = async (r: PendingReturn, amount: number, note: string) => {
+    const ret = r.row.fix?.returning ?? {}
+    await setFix([r.row.id], { ...r.row.fix, returning: { ...ret, refunded: [...(ret.refunded ?? []), { date: new Date().toLocaleDateString('en-CA'), amount, note }] } })
+  }
+  const unnoteRefund = async (r: PendingReturn, i: number) => {
+    const ret = r.row.fix!.returning!
+    await setFix([r.row.id], { ...r.row.fix, returning: { ...ret, refunded: (ret.refunded ?? []).filter((_, j) => j !== i) } })
+  }
 
   // Paid outside the cards (cash, or to someone else): noted on the purchase.
   const notePaid = async (d: Debt, amount: number, note: string) => {
@@ -30,13 +41,70 @@ export function OwedScreen({ go }: { go: Go }) {
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-extrabold">
-          🤝 Owed to me <span className="text-base font-semibold text-stone-500">{money(total)} still owed</span>
+          🤝 Owed to me <span className="text-base font-semibold text-stone-500">{money(total)} still owed{backLeft > 0 ? ` · ${money(backLeft)} in returns` : ''}</span>
         </h1>
         <label className="flex items-center gap-2 text-sm">
           <input type="checkbox" checked={showPaid} onChange={(e) => setShowPaid(e.target.checked)} className="size-4 accent-brand-700" /> Show what's paid
         </label>
       </div>
-      {everyone.length === 0 && (
+      {back.some((r) => showPaid || r.left > 0) && (
+        <section aria-label="Returns" className="rounded-2xl bg-white p-4 shadow-soft ring-1 ring-stone-900/5">
+          <div className="flex items-baseline justify-between">
+            <h2 className="text-lg font-extrabold">↩️ Returns</h2>
+            <p className="text-sm">
+              <b className="text-lg">{money(backLeft)}</b> <span className="text-stone-500">not refunded yet</span>
+            </p>
+          </div>
+          <table className="mt-2 w-full text-sm">
+            <thead>
+              <tr className="text-left text-[11px] tracking-wider text-stone-500 uppercase">
+                <th className="py-1">Going back</th>
+                <th className="text-right">Amount</th>
+                <th className="pl-4">Refunded</th>
+                <th className="text-right">Left</th>
+                <th />
+              </tr>
+            </thead>
+            <tbody>
+              {back
+                .filter((r) => showPaid || r.left > 0)
+                .map((r) => (
+                  <tr key={r.row.id} className="border-t border-stone-100 align-top">
+                    <td className="py-2">
+                      <button type="button" className="text-left" onClick={() => go('transactions', { month: r.row.date.slice(0, 7), search: r.row.raw })}>
+                        {dayName(r.row.date)} · <b>{r.items.join(', ')}</b>
+                        <span className="block text-xs text-stone-500">
+                          {r.row.store} · {r.row.account}
+                        </span>
+                      </button>
+                    </td>
+                    <td className="py-2 text-right">{money(r.amount)}</td>
+                    <td className="py-2 pl-4 text-xs text-stone-600">
+                      {r.refunds.length === 0 && '–'}
+                      {r.refunds.map((x, i) => (
+                        <span key={i} className="block">
+                          {dayName(x.date)} · {money(x.amount)} <span className="text-stone-400">({x.how})</span>
+                          {!x.from && (
+                            <button type="button" aria-label={`Remove refund ${dayName(x.date)}`} className="ml-1 text-stone-400" onClick={() => unnoteRefund(r, r.refunds.filter((y) => !y.from).indexOf(x))}>
+                              ✕
+                            </button>
+                          )}
+                        </span>
+                      ))}
+                    </td>
+                    <td className="py-2 text-right font-bold">{money(r.left)}</td>
+                    <td className="py-2 pl-3 text-right whitespace-nowrap">
+                      <Pill tone={STATE[r.state][1]}>{r.state === 'paid' ? '✓ refunded' : r.state === 'partly' ? 'partly refunded' : 'waiting'}</Pill>
+                      {r.left > 0 && <PaidOutside label="Mark refunded" left={r.left} defaultNote="store credit" onSave={(amount, note) => noteRefund(r, amount, note)} />}
+                    </td>
+                  </tr>
+                ))}
+            </tbody>
+          </table>
+          <p className="mt-2 text-xs text-stone-500">A refund on the card is matched by itself. Refunded another way (gift card, store credit)? Use Mark refunded.</p>
+        </section>
+      )}
+      {everyone.length === 0 && back.length === 0 && (
         <Card>
           Nothing yet. When you pay for someone, open the purchase and tick <b>🤝 Someone owes me for this</b>. When they pay you back (a Zelle or Venmo in), pick <b>💵 Paid back</b> and who sent it.
         </Card>
@@ -121,14 +189,14 @@ export function OwedScreen({ go }: { go: Go }) {
 }
 
 /** "Mark paid": money they gave back outside the cards, like cash. */
-function PaidOutside({ left, onSave }: { left: number; onSave: (amount: number, note: string) => void }) {
+function PaidOutside({ left, onSave, label = 'Mark paid', defaultNote = 'cash' }: { left: number; onSave: (amount: number, note: string) => void; label?: string; defaultNote?: string }) {
   const [open, setOpen] = useState(false)
   const [amount, setAmount] = useState(String(left))
-  const [note, setNote] = useState('cash')
+  const [note, setNote] = useState(defaultNote)
   if (!open)
     return (
       <button type="button" className="ml-2 text-xs font-bold text-brand-700 underline" onClick={() => setOpen(true)}>
-        Mark paid
+        {label}
       </button>
     )
   return (

@@ -1,11 +1,11 @@
 import { useMemo, useState } from 'react'
 import { CATEGORIES, iconOf } from '../../../src/core/money/categories'
-import { isSpend, monthsIn, partsOf, sum, totalsBy, type Sorted } from '../../../src/core/money/sort'
+import { isSpend, monthsIn, partsOf, returnOf, sum, totalsBy, type Sorted } from '../../../src/core/money/sort'
 import { useMoney } from '../data'
 import { dayName, field, money, monthName, Pill } from '../ui'
 import { FixPanel } from './FixPanel'
 
-export type TxFilter = { month?: string; category?: string; tag?: string; store?: string; scope?: 'family' | 'personal' | 'both'; account?: string; search?: string }
+export type TxFilter = { month?: string; from?: string; to?: string; category?: string; tag?: string; store?: string; scope?: 'family' | 'personal' | 'both'; account?: string; search?: string }
 
 const HOW: Partial<Record<Sorted['how'], string>> = { app: 'guessed from the app', chase: "Chase's guess", bank: 'bank rule', rule: 'built-in rule', credit: 'money back', venmo: 'counted on the bank' }
 
@@ -28,6 +28,8 @@ export function Transactions({ initial, sorting = false }: { initial: TxFilter; 
       (r) =>
         (!sorting || r.category === null) &&
         (!f.month || r.date.startsWith(f.month)) &&
+        (!f.from || r.date >= f.from) &&
+        (!f.to || r.date <= f.to) &&
         (!f.category || (f.category === '?' ? r.category === null : r.category === f.category || !!r.fix?.splits?.some((x) => x.category === f.category))) &&
         (!f.tag || r.tags.includes(f.tag)) &&
         (!f.scope || f.scope === 'both' || (f.scope === 'personal') === r.personal) &&
@@ -45,7 +47,7 @@ export function Transactions({ initial, sorting = false }: { initial: TxFilter; 
     const spend = partsOf(shown).filter((r) => isSpend(r) && !(r.category === null && r.amount < 0))
     return { family: sum(spend.filter((r) => !r.personal)), personal: sum(spend.filter((r) => r.personal)), owed: sum(partsOf(shown).filter((r) => r.category === 'Owed to me')) }
   }, [shown])
-  const filtered = !!(f.month || f.category || f.tag || f.store || (f.scope && f.scope !== 'both') || f.account || f.search)
+  const filtered = !!(f.month || f.from || f.to || f.category || f.tag || f.store || (f.scope && f.scope !== 'both') || f.account || f.search)
   const current = byId.get(selected ?? '') ?? null
 
   return (
@@ -112,6 +114,11 @@ export function Transactions({ initial, sorting = false }: { initial: TxFilter; 
                 <option key={st}>{st}</option>
               ))}
             </select>
+            {(f.from || f.to) && (
+              <Pill tone="teal">
+                {f.from ? dayName(f.from) : '…'} – {f.to ? dayName(f.to) : '…'}
+              </Pill>
+            )}
             {filtered && (
               <button type="button" className="text-sm font-semibold text-brand-700 underline" onClick={() => setF({})}>
                 Clear filters
@@ -162,7 +169,8 @@ export function Transactions({ initial, sorting = false }: { initial: TxFilter; 
                   <td className="px-2 py-2">
                     <button type="button" className="text-left" aria-label={`Fix ${r.store} ${dayName(r.date)} ${money(r.amount)}`}>
                       <b>{r.store}</b> {r.via && <Pill>via {r.via}</Pill>} {r.personal && <Pill tone="amber">🔒 Personal</Pill>} {r.fix?.owed?.who && <Pill tone="violet">🤝 {r.fix.owed.who} owes {money(Math.min(r.fix.owed.amount, r.amount))}</Pill>}{' '}
-                      {r.fix?.repays?.who && <Pill tone="violet">💵 from {r.fix.repays.who}</Pill>} {r.tags.map((t) => <Pill key={t} tone="violet">#{t}</Pill>)}
+                      {r.fix?.repays?.who && <Pill tone="violet">💵 from {r.fix.repays.who}</Pill>}{' '}
+                      {returnOf(r) > 0 && r.category !== 'Returns' && <Pill tone="amber">↩️ returning {money(returnOf(r))}</Pill>} {r.tags.map((t) => <Pill key={t} tone="violet">#{t}</Pill>)}
                       {(r.memo || r.note) && <span className="block text-[13px] text-stone-600">📝 {[r.memo, r.note].filter(Boolean).join(' · ')}</span>}
                       {r.fix?.splits?.length ? (
                         <span className="block text-[12px] text-stone-600">
