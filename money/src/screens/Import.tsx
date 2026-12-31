@@ -1,7 +1,7 @@
 import { useRef, useState, type DragEvent } from 'react'
 import { categoryOf } from '../../../src/core/money/categories'
 import { cardDigits, readStatement, type Statement } from '../../../src/core/money/csv'
-import { sortTx, sum } from '../../../src/core/money/sort'
+import { sortAll, sortTx, sum } from '../../../src/core/money/sort'
 import type { Go } from '../App'
 import { useMoney } from '../data'
 import { readBackup, rememberCard, rememberedCard, type Backup } from '../local'
@@ -19,7 +19,7 @@ const CHASE_CARDS = ['Prime', 'Reserve', 'Sapphire']
 export function ImportScreen({ go }: { go: Go }) {
   const { txs, addTxs, replaceAll, stores } = useMoney()
   const [pending, setPending] = useState<Pending[]>([])
-  const [result, setResult] = useState<{ added: number; sorted: number; toSort: number } | null>(null)
+  const [result, setResult] = useState<{ added: number; noted: number; sorted: number; toSort: number } | null>(null)
   const [dragging, setDragging] = useState(false)
   const input = useRef<HTMLInputElement>(null)
   const restore = useRef<HTMLInputElement>(null)
@@ -56,9 +56,11 @@ export function ImportScreen({ go }: { go: Go }) {
 
   const commit = async () => {
     for (const p of ready) if (p.statement?.format === 'chase') rememberCard(cardDigits(p.name), p.account)
-    const added = await addTxs(incoming)
-    const sorted = incoming.map((t) => sortTx(t, stores))
-    setResult({ added, sorted: sorted.filter((r) => r.category).length, toSort: sorted.filter((r) => !r.category).length })
+    const { added, noted } = await addTxs(incoming)
+    // Sorted together with what's already here, so a bank line for a Venmo payment is seen as one.
+    const fresh = new Set(incoming.map((t) => t.id))
+    const sorted = sortAll([...txs, ...incoming], stores).filter((r) => fresh.has(r.id))
+    setResult({ added, noted, sorted: sorted.filter((r) => r.category).length, toSort: sorted.filter((r) => !r.category).length })
     setPending([])
   }
 
@@ -88,7 +90,7 @@ export function ImportScreen({ go }: { go: Go }) {
           className={`w-full rounded-2xl border-2 border-dashed p-7 text-center ${dragging ? 'border-brand-700 bg-brand-100' : 'border-teal-500 bg-brand-50'}`}
         >
           <b className="text-[15px] text-brand-800">Drop CSV files here</b>
-          <span className="mt-1 block text-sm text-stone-500">or click to choose · Chase, Amex, Mastercard and bank files are recognized by their columns · a whole year at once is fine</span>
+          <span className="mt-1 block text-sm text-stone-500">or click to choose · Chase, Amex, Mastercard, Venmo and bank files are recognized by their columns · a whole year at once is fine</span>
         </button>
         <input ref={input} type="file" accept=".csv,.txt,text/csv" multiple hidden aria-label="Statement files" onChange={(e) => e.target.files && addFiles(e.target.files).then(() => (e.target.value = ''))} />
 
@@ -123,6 +125,7 @@ export function ImportScreen({ go }: { go: Go }) {
                         {st?.format === 'amex' && 'Amex · purchases flipped to minus'}
                         {st?.format === 'bank' && 'Bank · summary lines skipped'}
                         {st?.format === 'mastercard' && 'Mastercard · Debit and Credit columns'}
+                        {st?.format === 'venmo' && 'Venmo · adds who and what for to the bank’s Venmo lines'}
                         {st?.from && ` · ${dayName(st.from)} – ${dayName(st.to!)}${st.from.slice(0, 4) !== st.to!.slice(0, 4) ? '' : ` ${st.to!.slice(0, 4)}`}`}
                       </span>
                     </span>
@@ -163,7 +166,8 @@ export function ImportScreen({ go }: { go: Go }) {
 
         {result && (
           <p className="rounded-xl border border-green-200 bg-green-50 p-3 text-sm text-green-800" role="status">
-            ✓ {result.added} new transactions · {result.sorted} sorted · <b>{result.toSort} to sort</b>{' '}
+            ✓ {result.added} new transactions · {result.sorted} sorted · <b>{result.toSort} to sort</b>
+            {result.noted > 0 && ` · ${result.noted} Venmo note${result.noted === 1 ? '' : 's'} added to the bank`}{' '}
             {result.toSort > 0 && (
               <button type="button" className="font-bold underline" onClick={() => go('sort')}>
                 Sort them now →
@@ -225,6 +229,9 @@ export function ImportScreen({ go }: { go: Go }) {
             </li>
             <li>
               <Pill>Mastercard</Pill> Transactions → Download → CSV (Debit and Credit columns).
+            </li>
+            <li>
+              <Pill>Venmo</Pill> Me → Settings (☰) → Statements → pick a month → Download CSV. One file per month.
             </li>
           </ul>
           <p className="mt-2 text-xs text-stone-500">Pick any date range. Overlaps are fine: lines already here are skipped.</p>

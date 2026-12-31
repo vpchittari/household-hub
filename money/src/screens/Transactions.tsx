@@ -7,7 +7,7 @@ import { FixPanel } from './FixPanel'
 
 export type TxFilter = { month?: string; category?: string; tag?: string; store?: string; scope?: 'family' | 'personal' | 'both'; account?: string; search?: string }
 
-const HOW: Partial<Record<Sorted['how'], string>> = { app: 'guessed from the app', chase: "Chase's guess", bank: 'bank rule', rule: 'built-in rule', credit: 'money back' }
+const HOW: Partial<Record<Sorted['how'], string>> = { app: 'guessed from the app', chase: "Chase's guess", bank: 'bank rule', rule: 'built-in rule', credit: 'money back', venmo: 'counted on the bank' }
 
 /** Every transaction, or (sorting) only the ones still to sort. Click one to fix it. */
 export function Transactions({ initial, sorting = false }: { initial: TxFilter; sorting?: boolean }) {

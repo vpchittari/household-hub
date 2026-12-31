@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { cardDigits, parseAmount, parseCsv, parseDate, readStatement, type Tx } from './csv'
 import { cleanName, DEFAULT_STORES, hasAlias, matchStore, splitVia } from './stores'
 import { people, splitPayment } from './owed'
+import { venmoNotes } from './venmo'
 import { creditCandidates, familyTotals, partsOf, parseTags, sortAll, sortTx, totalsBy } from './sort'
 
 const BANK = [
@@ -282,4 +283,83 @@ describe('money people owe you', () => {
     // Dinner: $200 owed by Sister, the other $200 is Dining. Tickets: all owed.
     expect(familyTotals(partsOf(rows), '2026-12')).toEqual({ Dining: 200 })
   })
+})
+
+describe('Venmo', () => {
+  // Made up, in the shape of Venmo's monthly statement CSV.
+  const VENMO = [
+    'Account Statement - (@someone) ,,,,,,,,,,,,,,,,,,,,,',
+    'Account Activity,,,,,,,,,,,,,,,,,,,,,',
+    ',ID,Datetime,Type,Status,Note,From,To,Amount (total),Amount (tip),Amount (tax),Amount (fee),Tax Rate,Tax Exempt,Funding Source,Destination,Beginning Balance,Ending Balance,Statement Period Venmo Fees,Terminal Location,Year to Date Venmo Fees,Disclaimer',
+    ',,,,,,,,,,,,,,,,$0.00,,,,,',
+    ',a1,2026-02-06T17:22:47,Payment,Complete,moving help,Me,Jake,- $170.00,,0,,0,,Checking *1111,,,,,Venmo,,',
+    ',a2,2026-02-10T09:00:00,Payment,Complete,dinner 🍜,Sister,Me,+ $45.50,,0,,0,,,Venmo balance,,,,Venmo,,',
+    ',a3,2026-02-12T09:00:00,Charge,Complete,utilities,Roommate,Me,- $60.00,,0,,0,,Venmo balance,,,,,Venmo,,',
+    ',a4,2026-02-14T09:00:00,Payment,Cancelled,oops,Me,Jake,- $5.00,,0,,0,,,,,,,Venmo,,',
+    ',a5,2026-02-25T15:58:15,Standard Transfer,Issued,,,,"- $1,000.00",,,,,,,Checking *1111,,,,Venmo,,',
+    ',,,,,,,,,,,,,,,,,$0.00,$0.00,,$0.00,"In case of errors or questions about your',
+    '        electronic transfers:',
+    '        - Telephone us"',
+  ].join('\n')
+
+  it('reads payments with their notes, skips cancelled ones, keeps transfers to the bank', () => {
+    const st = readStatement(VENMO, 'VenmoStatement_February_2026.csv')
+    expect(st.format).toBe('venmo')
+    expect(st.txs.map((t) => [t.id, t.date, t.raw, t.memo, t.amount])).toEqual([
+      ['Venmo|a1', '2026-02-06', 'VENMO TO JAKE', 'moving help', 170],
+      ['Venmo|a2', '2026-02-10', 'VENMO FROM SISTER', 'dinner 🍜', -45.5],
+      ['Venmo|a3', '2026-02-12', 'VENMO TO ROOMMATE', 'utilities', 60],
+      ['Venmo|a5', '2026-02-25', 'VENMO TRANSFER TO BANK', '', 1000],
+    ])
+  })
+
+  it('reads where the money came from or went', () => {
+    const st = readStatement(VENMO, 'v.csv')
+    expect(st.txs.map((t) => t.source)).toEqual(['Checking *1111', 'Venmo balance', 'Venmo balance', 'Checking *1111'])
+  })
+
+  const bank = (raw: string, amount: number, date: string): Tx => ({ id: raw + date, account: 'Bank', date, raw, memo: '', bankCategory: '', amount, file: 'b.csv' })
+  const v = (id: string, date: string, raw: string, amount: number, memo = '', source = 'Venmo balance'): Tx => ({ id, account: 'Venmo', date, raw, memo, bankCategory: '', amount, file: 'v.csv', source })
+
+  it('writes who and what for on the bank’s Venmo lines, and adds up a cash-out from what came in', () => {
+    const txs = [
+      v('t0', '2026-12-01', 'VENMO TRANSFER TO BANK', 40, '', 'Checking'),
+      v('old', '2026-11-28', 'VENMO FROM ROOMMATE', -40, 'wifi'),
+      v('f', '2026-12-09', 'VENMO FROM FRIEND', -700),
+      v('s', '2026-12-10', 'VENMO FROM SISTER', -300, 'tickets'),
+      v('t1', '2026-12-10', 'VENMO TRANSFER TO BANK', 1000, '', 'Checking *1111'),
+      v('j', '2026-12-04', 'VENMO TO JAKE', 170, 'moving', 'Checking *1111'),
+      bank('VENMO PAYMENT 1043882', 170, '2026-12-05'),
+      bank('VENMO CASHOUT', -1000, '2026-12-12'),
+      bank('VENMO PAYMENT 99', 25, '2026-12-20'),
+    ]
+    const notes = venmoNotes(txs)
+    expect(notes.get('VENMO PAYMENT 10438822026-12-05')).toBe('Venmo to Jake: moving')
+    expect(notes.get('VENMO CASHOUT2026-12-12')).toBe('Venmo $1,000.00: Dec 10 Sister $300.00 “tickets” · Dec 9 Friend $700.00')
+    // Nothing on Venmo matches it.
+    expect(notes.has('VENMO PAYMENT 992026-12-20')).toBe(false)
+  })
+
+  it('says when a cash-out doesn’t add up, counting what was paid from the balance', () => {
+    const notes = venmoNotes([
+      v('a', '2026-12-08', 'VENMO FROM SISTER', -300, 'tickets'),
+      v('b', '2026-12-09', 'VENMO TO JAKE', 50, 'pizza'),
+      v('t', '2026-12-10', 'VENMO TRANSFER TO BANK', 200, '', 'Checking'),
+      bank('VENMO CASHOUT', -200, '2026-12-11'),
+    ])
+    expect(notes.get('VENMO CASHOUT2026-12-11')).toBe('Venmo $200.00: Dec 9 Jake −$50.00 “pizza” · Dec 8 Sister $300.00 “tickets” (adds up to $250.00)')
+  })
+
+  it('counts each payment once: the bank line, or the Venmo line if it never reached the bank', () => {
+    const rows = sortAll(readStatement(VENMO, 'v.csv').txs, DEFAULT_STORES)
+    const by = (raw: string) => rows.find((r) => r.raw === raw)!
+    // Paid from checking: the bank's line counts.
+    expect(by('VENMO TO JAKE')).toMatchObject({ store: 'Jake', via: 'Venmo', category: 'Skip', how: 'venmo', memo: 'moving help' })
+    // Money in: counted when it reaches the bank.
+    expect(by('VENMO FROM SISTER')).toMatchObject({ store: 'Sister', category: 'Skip', how: 'venmo' })
+    // Paid from the Venmo balance: only on Venmo, so it's sorted here.
+    expect(by('VENMO TO ROOMMATE')).toMatchObject({ store: 'Roommate', category: null, ask: true })
+    expect(by('VENMO TRANSFER TO BANK')).toMatchObject({ category: 'Skip', how: 'rule' })
+  })
+
 })
