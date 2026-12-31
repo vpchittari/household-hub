@@ -60,3 +60,12 @@ export function readBackup(text: string): Tx[] {
 }
 
 export type { Fix, Tx }
+
+// The day each card's statement closes (e.g. Prime: 22), for "Pay your cards".
+const CLOSE_KEY = 'money.close-days'
+export const closeDays = (): Record<string, number> => JSON.parse(localStorage.getItem(CLOSE_KEY) ?? '{}')
+export function saveCloseDay(account: string, day: number): Record<string, number> {
+  const all = { ...closeDays(), [account]: day }
+  localStorage.setItem(CLOSE_KEY, JSON.stringify(all))
+  return all
+}

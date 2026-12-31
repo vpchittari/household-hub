@@ -7,7 +7,7 @@ import { cleanName, hasAlias, splitVia } from '../../../src/core/money/stores'
 import { useMoney } from '../data'
 import { button, dayName, field, money, Pill, Segmented } from '../ui'
 
-const MAIN = ['Groceries', 'Food Delivery', 'Dining', 'Thrifting', 'Shopping', 'Household', 'Cats', 'Gifts', 'Entertainment', 'Bills', 'Returns', 'Other']
+const MAIN = ['Groceries', 'Food Delivery', 'Dining', 'Thrifting', 'Shopping', 'Household', 'Cats', 'Gifts', 'Entertainment', 'Bills', 'Other']
 
 /**
  * Fix one transaction: its store, category, family or personal, tags and a
@@ -32,7 +32,7 @@ export function FixPanel({ row, onClose, onSaved }: { row: Sorted; onClose: () =
   const target = creditFor ? rows.find((r) => r.id === creditFor) : undefined
   if (target && !candidates.some((c) => c.row.id === target.id)) candidates.unshift({ row: target, score: 0 })
   // A purchase split into items, e.g. trash bags · Household · $11.
-  type Draft = { item: string; category: string; amount: string }
+  type Draft = { item: string; category: string; amount: string; returning?: boolean }
   const [splits, setSplits] = useState<Draft[]>((row.fix?.splits ?? []).map((x) => ({ ...x, amount: String(x.amount) })))
   const memoItems = row.memo.split(/\s*[+,;]\s*/).filter(Boolean)
   const splitTotal = Math.round(splits.reduce((n, x) => n + (Number(x.amount) || 0), 0) * 100) / 100
@@ -49,6 +49,10 @@ export function FixPanel({ row, onClose, onSaved }: { row: Sorted; onClose: () =
   const [owedWho, setOwedWho] = useState(row.fix?.owed?.who ?? '')
   const [owedAmount, setOwedAmount] = useState(String(row.fix?.owed?.amount ?? row.amount))
   const owedFull = owedOn && !!owedWho.trim() && Number(owedAmount) >= row.amount - 0.001
+  // Sending (part of) it back.
+  const [retOn, setRetOn] = useState(!!row.fix?.returning?.amount || (row.category === 'Returns' && !row.fix?.splits?.some((x) => x.returning)))
+  const [retAmount, setRetAmount] = useState(String(row.fix?.returning?.amount ?? row.amount))
+  const retFull = retOn && Number(retAmount) >= row.amount - 0.001
   // Money in that's someone paying you back, put towards what they owe.
   const isPayback = category === 'Paid back' && row.amount < 0
   const [payWho, setPayWho] = useState(row.fix?.repays?.who ?? '')
@@ -67,10 +71,10 @@ export function FixPanel({ row, onClose, onSaved }: { row: Sorted; onClose: () =
 
   // The spelling to remember for this store, e.g. "Tj's Max" from "TJ'S MAX #0412 PHILADELPHIA PA".
   const spelling = cleanName(splitVia(row.raw).rest)
-  const canAlways = !target && !owedFull && !isPayback && category !== 'Owed to me' && !!category && !!store.trim() && !known?.ask && !['Paycheck', 'Credit Card Payment', 'Investment'].includes(category)
+  const canAlways = !target && !owedFull && !retFull && !isPayback && category !== 'Owed to me' && category !== 'Returns' && !!category && !!store.trim() && !known?.ask && !['Paycheck', 'Credit Card Payment', 'Investment'].includes(category)
   const others = canAlways ? rows.filter((r) => r.id !== row.id && r.category !== category && (r.store.toLowerCase() === store.trim().toLowerCase() || hasAlias(splitVia(r.raw).rest, spelling))).length : 0
 
-  const blocked = busy || !(category || target || owedFull) || !!splitProblem || !!payProblem
+  const blocked = busy || !(category || target || owedFull || retFull) || !!splitProblem || !!payProblem
   const save = async (always: boolean) => {
     setBusy(true)
     setProblem(null)
@@ -86,18 +90,24 @@ export function FixPanel({ row, onClose, onSaved }: { row: Sorted; onClose: () =
       await setFix([row.id], {
         store: name && name !== row.store ? name : row.fix?.store,
         // With "always", the store's rule decides, so changing the rule later changes this too.
-        category: owedFull ? 'Owed to me' : target || (canAlways && always) ? undefined : category === 'Owed to me' ? undefined : (category ?? undefined),
+        category: owedFull ? 'Owed to me' : retFull ? 'Returns' : target || (canAlways && always) ? undefined : category === 'Owed to me' || (category === 'Returns' && !retOn) ? undefined : (category ?? undefined),
         personal,
         tags: allTags,
         note: note.trim(),
         creditFor: isCredit ? creditFor : undefined,
+        returning:
+          retOn && !retFull && Number(retAmount) > 0
+            ? { amount: Math.round(Math.min(Number(retAmount), row.amount) * 100) / 100, refunded: row.fix?.returning?.refunded }
+            : row.fix?.returning?.refunded?.length
+              ? { refunded: row.fix.returning.refunded }
+              : undefined,
         owed: owedOn && owedWho.trim() && Number(owedAmount) > 0 ? { who: owedWho.trim(), amount: Math.round(Math.min(Number(owedAmount), row.amount) * 100) / 100, paid: row.fix?.owed?.paid } : undefined,
         repays: isPayback && payWho.trim()
           ? { who: payWho.trim(), items: Object.entries(payItems).filter(([, v]) => Number(v) > 0).map(([id, v]) => ({ for: id, amount: Math.round(Number(v) * 100) / 100 })) }
           : undefined,
         splits: splits
           .filter((x) => Number(x.amount) > 0)
-          .map((x): Split => ({ item: x.item.trim(), category: x.category, amount: Math.round(Number(x.amount) * 100) / 100 })),
+          .map((x): Split => ({ item: x.item.trim(), category: x.category, amount: Math.round(Number(x.amount) * 100) / 100, ...(x.returning ? { returning: true } : {}) })),
       })
       onSaved()
     } catch (e) {
@@ -151,14 +161,15 @@ export function FixPanel({ row, onClose, onSaved }: { row: Sorted; onClose: () =
           </label>
           <p className="mt-1 text-[11.5px] text-emerald-900">
             {target
-              ? `${row.category === 'Credits' ? `Goes in ${iconOf('Credits')} Credits` : `Takes ${money(-row.amount)} off ${target.category ? `${iconOf(target.category)} ${target.category}` : 'that purchase (sort it first)'}`}${target.personal ? ', personal' : ''}.${row.credit?.guessed && creditFor === row.credit.for ? ' Guessed: change it if it’s wrong.' : ''}`
+              ? `${row.category === 'Credits' ? `Goes in ${iconOf('Credits')} Credits` : row.category === 'Returns' ? `Refund for a return: it cancels it out` : `Takes ${money(-row.amount)} off ${target.category ? `${iconOf(target.category)} ${target.category}` : 'that purchase (sort it first)'}`}${target.personal ? ', personal' : ''}.${row.credit?.guessed && creditFor === row.credit.for ? ' Guessed: change it if it’s wrong.' : ''}`
               : 'Pick a category below; this comes off it.'}
           </p>
         </div>
       )}
 
       {owedFull && <p className="mt-3 text-[12.5px] text-stone-600">🤝 All of it is owed to you, so it isn't your spending.</p>}
-      {!target && !owedFull && (
+      {retFull && !owedFull && <p className="mt-3 text-[12.5px] text-stone-600">↩️ All of it is going back: it's in Returns until the refund comes.</p>}
+      {!target && !owedFull && !retFull && (
         <>
           <p className="mt-3 mb-1 text-[12.5px] font-bold text-stone-600">Category</p>
           <div role="group" aria-label="Category">
@@ -209,6 +220,10 @@ export function FixPanel({ row, onClose, onSaved }: { row: Sorted; onClose: () =
                       value={x.amount}
                       onChange={(e) => set({ amount: e.target.value.replace(/[^\d.]/g, '') })}
                     />
+                    <label className="flex items-center gap-0.5 text-[11.5px] text-stone-600" title="Sending this item back">
+                      <input type="checkbox" aria-label={`Returning item ${i + 1}`} checked={!!x.returning} onChange={(e) => set({ returning: e.target.checked })} className="size-3.5 accent-brand-700" />
+                      ↩️
+                    </label>
                     <button type="button" aria-label={`Remove item ${i + 1}`} className="text-stone-400" onClick={() => setSplits(splits.filter((_, j) => j !== i))}>
                       ✕
                     </button>
@@ -231,6 +246,30 @@ export function FixPanel({ row, onClose, onSaved }: { row: Sorted; onClose: () =
           <option key={p} value={p} />
         ))}
       </datalist>
+      {row.amount > 0 && (
+        <div className="mt-2">
+          <label className="flex items-center gap-2 text-[12.5px] font-bold text-stone-600">
+            <input
+              type="checkbox"
+              checked={retOn}
+              onChange={(e) => {
+                setRetOn(e.target.checked)
+                if (!e.target.checked && category === 'Returns') setCategory(null)
+              }}
+              className="size-4 accent-brand-700"
+            />
+            ↩️ Returning this{splits.some((x) => x.returning) ? ' (more than the ticked items)' : ''}
+          </label>
+          {retOn && (
+            <div className="mt-1 flex items-center gap-1.5 rounded-xl bg-amber-50 p-2 text-sm">
+              <span className="text-stone-600">Sending back</span>
+              <input aria-label="How much is going back" inputMode="decimal" className={`${field} w-20 px-2 py-1 text-right text-sm`} value={retAmount} onChange={(e) => setRetAmount(e.target.value.replace(/[^\d.]/g, ''))} />
+              <span className="text-[11.5px] text-stone-500">of {money(row.amount)}. Track it in Owed to me.</span>
+            </div>
+          )}
+          {!retOn && row.amount > 0 && splits.length === 0 && <p className="mt-0.5 text-[11.5px] text-stone-500">Only some items going back? Split it into items and tick ↩️ on those.</p>}
+        </div>
+      )}
       {row.amount > 0 && (
         <div className="mt-2">
           <label className="flex items-center gap-2 text-[12.5px] font-bold text-stone-600">

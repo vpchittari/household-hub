@@ -32,7 +32,7 @@ export type Tx = {
 }
 
 /** One item of a split purchase, e.g. trash bags · Household · $11. */
-export type Split = { item: string; category: string; amount: number }
+export type Split = { item: string; category: string; amount: number; /** Being sent back: counts as Returns until refunded. */ returning?: boolean }
 
 export type Fix = {
   store?: string
@@ -46,6 +46,11 @@ export type Fix = {
   splits?: Split[]
   /** Someone owes you (part of) this purchase. `paid` notes money they gave back outside the cards (cash…). */
   owed?: { who: string; amount: number; paid?: { date: string; amount: number; note?: string }[] }
+  /**
+   * You're sending (part of) it back. `amount` is a part not split out as an item (items have their own
+   * `returning` tick). `refunded` notes money back that isn't on the card (a gift card, cash).
+   */
+  returning?: { amount?: number; refunded?: { date: string; amount: number; note?: string }[] }
   /** Money in that's someone paying you back, put towards what they owe (purchase ids). */
   repays?: { who: string; items: { for: string; amount: number }[] }
 }

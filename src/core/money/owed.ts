@@ -1,4 +1,4 @@
-import type { Sorted } from './sort'
+import { returnOf, type Sorted } from './sort'
 
 /**
  * Money people owe you. A purchase (or part of one) can be marked "owed by"
@@ -107,4 +107,36 @@ export function splitPayment(rows: Sorted[], who: string, amount: number, exclud
     rest = cents(rest - take)
   }
   return out
+}
+
+export type PendingReturn = {
+  row: Sorted
+  /** What's going back: item names, or the store if it's the whole thing. */
+  items: string[]
+  amount: number
+  /** Refunds matched to it on the card, and ones noted by hand. */
+  refunds: Payment[]
+  refunded: number
+  left: number
+  state: 'pending' | 'partly' | 'paid'
+}
+
+/** Everything you're returning, waiting for its money first, oldest first. */
+export function returns(rows: Sorted[]): PendingReturn[] {
+  const out: PendingReturn[] = []
+  for (const r of rows) {
+    const amount = returnOf(r)
+    if (!amount) continue
+    const items = (r.fix?.splits ?? []).filter((s) => s.returning).map((s) => s.item || s.category)
+    // A part not split out as an item, or the whole thing.
+    if (r.fix?.returning?.amount || !items.length) items.push(items.length ? 'part of it' : r.note || r.memo || (amount < r.amount ? 'part of it' : 'all of it'))
+    const refunds: Payment[] = [
+      ...rows.filter((x) => x.credit?.for === r.id && x.category === 'Returns').map((x) => ({ date: x.date, amount: -x.amount, from: x.id, how: x.store })),
+      ...(r.fix?.returning?.refunded ?? []).map((p) => ({ date: p.date, amount: p.amount, from: null, how: p.note || 'noted by hand' })),
+    ].sort((a, b) => a.date.localeCompare(b.date))
+    const refunded = cents(refunds.reduce((n, p) => n + p.amount, 0))
+    const left = cents(Math.max(0, amount - refunded))
+    out.push({ row: r, items, amount, refunds, refunded, left, state: left === 0 ? 'paid' : refunded > 0 ? 'partly' : 'pending' })
+  }
+  return out.sort((a, b) => Number(a.left === 0) - Number(b.left === 0) || a.row.date.localeCompare(b.row.date))
 }
