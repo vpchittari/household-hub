@@ -3,7 +3,8 @@ import { breakdown, recentCycles } from '../../../src/core/money/statements'
 import type { Go } from '../App'
 import { useMoney } from '../data'
 import { closeDays, hiddenCards, saveCloseDay, saveHiddenCards } from '../local'
-import { Card, field, money } from '../ui'
+import { supabase } from '../../../src/lib/supabase'
+import { Card, field, ghostButton, money } from '../ui'
 
 /** "2026-11-23" → "11/23/26", as on the statement. */
 const short = (iso: string) => `${Number(iso.slice(5, 7))}/${Number(iso.slice(8, 10))}/${iso.slice(2, 4)}`
@@ -14,7 +15,8 @@ const short = (iso: string) => `${Number(iso.slice(5, 7))}/${Number(iso.slice(8,
  * remembered on this Mac.
  */
 export function PayCards({ go }: { go: Go }) {
-  const { parts, rows } = useMoney()
+  const { parts, rows, me } = useMoney()
+  const [sent, setSent] = useState<string | null>(null)
   const allCards = [...new Set(rows.map((r) => r.account))].filter((a) => a !== 'Bank' && a !== 'Venmo').sort()
   const [hidden, setHidden] = useState(hiddenCards)
   const [showHidden, setShowHidden] = useState(false)
@@ -24,6 +26,23 @@ export function PayCards({ go }: { go: Go }) {
   const today = new Date().toLocaleDateString('en-CA')
   const [picked, setPicked] = useState<Record<string, number>>({})
   if (!allCards.length) return null
+
+  // Send the last three closed statements of each card shown (totals and the split only) to the Household Hub.
+  const sendable = cards.filter((c) => days[c] && !hidden.includes(c))
+  const send = async () => {
+    setSent('Sending…')
+    const now = new Date().toISOString()
+    const list = sendable.flatMap((card) =>
+      recentCycles(days[card], today, 3)
+        .filter((c) => !c.open)
+        .map((c) => {
+          const b = breakdown(parts, card, c.from, c.to)
+          return { household_id: me.household_id, card_name: card, period_from: c.from, period_to: c.to, total: b.total, family: b.family, personal: b.personal, owed: b.owed, returns: b.returns, unsorted: b.unsorted, uploaded_by: me.id, uploaded_at: now }
+        }),
+    )
+    const { error } = await supabase.from('card_statements').upsert(list, { onConflict: 'household_id,card_name,period_to' })
+    setSent(error ? `⚠️ ${error.message}` : `✓ Sent ${sendable.length} card${sendable.length === 1 ? '' : 's'} to the Household Hub`)
+  }
 
   return (
     <Card
@@ -123,6 +142,14 @@ export function PayCards({ go }: { go: Go }) {
           })}
         </tbody>
       </table>
+      <div className="mt-3 flex items-center gap-3">
+        <button type="button" className={ghostButton} disabled={!sendable.length || sent === 'Sending…'} onClick={send}>
+          📤 Send to Household Hub
+        </button>
+        <span className="text-xs text-stone-500" role="status">
+          {sent ?? 'Phones see each card’s amount due, split into joint and personal. Only these totals are sent.'}
+        </span>
+      </div>
       <p className="mt-2 text-xs text-stone-500">
         Total = joint + yours + owed to you + returns + not sorted. Owed to you and returns come back later: pay them from whichever account you like. Sort the ❓ ones first.
       </p>

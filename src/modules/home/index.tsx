@@ -1,5 +1,6 @@
 import { Suspense } from 'react'
 import { Link } from 'react-router-dom'
+import { Settings } from 'lucide-react'
 import { enabledModules } from '../../app/modules'
 import { useHousehold } from '../../core/household/HouseholdContext'
 import { useHouseholdMembers, usePets } from '../../core/household/hooks'
@@ -33,6 +34,9 @@ export default function HomeScreen() {
             {greeting(now)}, {member.display_name}
           </h1>
         </div>
+        <Link to="/settings" aria-label="Settings" className="ml-auto flex size-11 shrink-0 items-center justify-center rounded-full bg-white text-stone-600 shadow-soft ring-1 ring-stone-900/5">
+          <Settings aria-hidden className="size-5" strokeWidth={1.75} />
+        </Link>
       </div>
 
       {enabledModules.map(({ id, HomeBanner }) =>

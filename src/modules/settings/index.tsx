@@ -11,6 +11,7 @@ import {
 } from '../../core/household/hooks'
 import { useSetProfilePhoto } from '../../core/household/photos'
 import { signOut } from '../../core/auth/login'
+import { savedTheme, setTheme, type Theme } from '../../core/theme'
 import { aiSortingOn, setAiSorting } from '../../core/notes/hooks'
 import type { Pet } from '../../lib/database.types'
 import { MEMBER_AVATAR_CHOICES, MemberAvatar, PetAvatar } from '../../ui/Avatars'
@@ -26,6 +27,37 @@ import { FeedbackCard } from './FeedbackCard'
 
 const PATTERN_KEYS = Object.keys(PATTERNS) as PatternKey[]
 
+/** Light, dark, or like the phone. Each phone remembers its own. */
+function AppearanceCard() {
+  const [theme, set] = useState<Theme>(savedTheme)
+  const options: [Theme, string][] = [
+    ['light', '☀️ Light'],
+    ['dark', '🌙 Dark'],
+    ['system', '📱 Like my phone'],
+  ]
+  return (
+    <Card title="Appearance">
+      <div role="group" aria-label="Appearance" className="grid grid-cols-3 gap-1 rounded-2xl bg-stone-100 p-1">
+        {options.map(([value, label]) => (
+          <button
+            key={value}
+            type="button"
+            aria-pressed={theme === value}
+            onClick={() => {
+              setTheme(value)
+              set(value)
+            }}
+            className={`min-h-11 rounded-xl px-1 text-sm font-semibold ${theme === value ? 'bg-white text-stone-900 shadow-sm' : 'text-stone-500'}`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      <p className="mt-2 text-sm text-stone-500">Just for this phone.</p>
+    </Card>
+  )
+}
+
 /** Your picture, cats, notes, bugs & ideas, the household, members, and log out. */
 export default function SettingsScreen() {
   const { household } = useHousehold()
@@ -33,6 +65,7 @@ export default function SettingsScreen() {
     <>
       <h1 className="pt-2 text-2xl font-bold">Settings ⚙️</h1>
       <YouCard />
+      <AppearanceCard />
       <CatsCard householdId={household.id} />
       <NotesCard />
       <FeedbackCard />
