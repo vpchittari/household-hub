@@ -10,6 +10,7 @@ const settings: AppModule = {
   Screen: lazy(() => import('./index')),
   // Reached from the ⚙️ on Home, to leave room in the tab bar for Finance.
   tab: false,
+  rail: true,
   enabled: true,
 }
 export default settings

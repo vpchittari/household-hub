@@ -2,6 +2,18 @@
 
 One entry per weekly release, newest first.
 
+## 0.17.0: Calendar (2027-01-08)
+
+**New tab: 📅 Calendar** (Kitchen moves to its Home card, like Meals).
+- **Everything in one place:** events you add, plus what the app already knows: chores and cat care due (tick them off right there), dinners, packages arriving and returns due, note reminders, and cards and bills due. Chips show or hide each kind. Pay days and cat medicine aren't on it.
+- **Phone:** Month (a dot per kind on each day; tap a day for its list), Week, and List (what's coming, day by day). ＋ adds an event: only a title is needed; a time or all day, who it's for, repeats (weekly, monthly, yearly) and a reminder on Home.
+- **From an invite file:** an email invite or an event shared from Apple or Google Calendar (.ics): save it to Files and pick it, and the event fills in. Adding the same invite again updates it.
+- **🎂 Dates to remember:** birthdays, anniversaries and other yearly dates, with "turns 61" when the year is known and how many days away. They show on the calendar and on Home (the day before too, if you like).
+- **🏢 Office days:** each person sets home, 🚗 drive or 🚆 train, day by day, with a usual week to start from. Last-minute changes show for everyone right away: on the calendar, and on Home ("Sam's in the office today · 🚆 train").
+- **iPad and computer:** the tabs become a side bar and the calendar opens as a dashboard: the week (or month, or a day) with times, and on the right today's jobs, 💊 cat meds as icons to tick, tonight's dinner, money this week (what's due, groceries and food delivery budgets) and what's coming up.
+
+**Database:** run `supabase/migrations/20270108000001_calendar.sql` (safe to run twice).
+
 ## 0.16.0: Finance and dark mode (2027-01-01)
 
 **New tab: 💰 Finance** (Settings moves to the ⚙️ on Home to make room).
