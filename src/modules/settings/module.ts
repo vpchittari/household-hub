@@ -8,6 +8,8 @@ const settings: AppModule = {
   path: '/settings',
   icon: Settings,
   Screen: lazy(() => import('./index')),
+  // Reached from the ⚙️ on Home, to leave room in the tab bar for Finance.
+  tab: false,
   enabled: true,
 }
 export default settings

@@ -206,6 +206,60 @@ export type Database = {
         Update: Partial<GroceryTripRow>
         Relationships: []
       }
+      finance_checking: {
+        Row: FinanceCheckingRow
+        Insert: Partial<FinanceCheckingRow> & { household_id: string; balance: number; balance_on: string }
+        Update: Partial<FinanceCheckingRow>
+        Relationships: []
+      }
+      finance_pay: {
+        Row: FinancePayRow
+        Insert: Partial<FinancePayRow> & { household_id: string; member_id: string; amount: number; every_days: number; pay_on: string }
+        Update: Partial<FinancePayRow>
+        Relationships: []
+      }
+      finance_bills: {
+        Row: FinanceBillRow
+        Insert: Partial<FinanceBillRow> & { household_id: string; name: string; amount: number; due_day: number }
+        Update: Partial<FinanceBillRow>
+        Relationships: []
+      }
+      finance_cards: {
+        Row: FinanceCardRow
+        Insert: Partial<FinanceCardRow> & { household_id: string; name: string; due_day: number }
+        Update: Partial<FinanceCardRow>
+        Relationships: []
+      }
+      card_statements: {
+        Row: CardStatementRow
+        Insert: Partial<CardStatementRow> & { household_id: string; card_name: string; period_from: string; period_to: string; total: number }
+        Update: Partial<CardStatementRow>
+        Relationships: []
+      }
+      finance_paid: {
+        Row: FinancePaidRow
+        Insert: Partial<FinancePaidRow> & { household_id: string; kind: 'card' | 'bill'; ref_id: string; month: string; amount: number }
+        Update: Partial<FinancePaidRow>
+        Relationships: []
+      }
+      savings_jars: {
+        Row: SavingsJarRow
+        Insert: Partial<SavingsJarRow> & { household_id: string; name: string }
+        Update: Partial<SavingsJarRow>
+        Relationships: []
+      }
+      finance_moves: {
+        Row: FinanceMoveRow
+        Insert: Partial<FinanceMoveRow> & { household_id: string; account: 'checking' | 'savings'; amount: number }
+        Update: Partial<FinanceMoveRow>
+        Relationships: []
+      }
+      budget_lines: {
+        Row: BudgetLineRow
+        Insert: Partial<BudgetLineRow> & { household_id: string; name: string; money_category: string; amount: number }
+        Update: Partial<BudgetLineRow>
+        Relationships: []
+      }
       money_stores: {
         Row: MoneyStoreRow
         Insert: Partial<MoneyStoreRow> & { household_id: string; name: string }
@@ -580,3 +634,39 @@ export type MealSlot = Database['public']['Tables']['meal_slots']['Row']
 export type GroceryTrip = Database['public']['Tables']['grocery_trips']['Row']
 export type MoneyStore = MoneyStoreRow
 export type BudgetMonth = BudgetMonthRow
+
+// ---------------------------------------------------------------------------
+// Finance (week 13). Amounts come back from Postgres as numbers or numeric strings; use Number().
+// ---------------------------------------------------------------------------
+type FinanceCheckingRow = { household_id: string; balance: number; balance_on: string; updated_at: string }
+type FinancePayRow = { id: string; household_id: string; member_id: string; amount: number; every_days: 7 | 14; pay_on: string }
+type FinanceBillRow = { id: string; household_id: string; name: string; emoji: string | null; amount: number; due_day: number; created_at: string }
+type FinanceCardRow = { id: string; household_id: string; name: string; owner_id: string | null; due_day: number; autopay: boolean; created_at: string }
+type CardStatementRow = {
+  household_id: string
+  card_name: string
+  period_from: string
+  period_to: string
+  total: number
+  family: number
+  personal: number
+  owed: number
+  returns: number
+  unsorted: number
+  uploaded_by: string | null
+  uploaded_at: string
+}
+type FinancePaidRow = { id: string; household_id: string; kind: 'card' | 'bill'; ref_id: string; month: string; amount: number; from_joint: number; paid_on: string; created_at: string; created_by: string | null }
+type SavingsJarRow = { id: string; household_id: string; name: string; emoji: string | null; goal: number | null; created_at: string }
+type FinanceMoveRow = { id: string; household_id: string; account: 'checking' | 'savings'; jar_id: string | null; amount: number; note: string | null; moved_on: string; created_at: string; created_by: string | null }
+type BudgetLineRow = { id: string; household_id: string; name: string; emoji: string | null; money_category: string; amount: number; created_at: string }
+
+export type FinanceChecking = FinanceCheckingRow
+export type FinancePay = FinancePayRow
+export type FinanceBill = FinanceBillRow
+export type FinanceCard = FinanceCardRow
+export type CardStatement = CardStatementRow
+export type FinancePaid = FinancePaidRow
+export type SavingsJar = SavingsJarRow
+export type FinanceMove = FinanceMoveRow
+export type BudgetLine = BudgetLineRow

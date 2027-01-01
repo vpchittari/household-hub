@@ -2,6 +2,18 @@
 
 One entry per weekly release, newest first.
 
+## 0.16.0: Finance and dark mode (2027-01-01)
+
+**New tab: 💰 Finance** (Settings moves to the ⚙️ on Home to make room).
+- **🏦 Joint checking:** type today's balance once, and each person's pay (every week or every other week). It keeps an estimate: plus pay, plus or minus one-off money in or out, less what you mark paid. Monthly bills (rent, internet) and the joint part of each card have **Mark paid** for the month. Shows what's still to pay this month and what's left after.
+- **💳 Cards:** whose, the day payment is due, autopay. The amount comes from the Money app (**📤 Send to Household Hub** in Pay your cards): the statement total split into 👪 from joint and 🔒 personal. **Mark paid** (all of it, only the joint part, or another amount) can take the joint part off checking. Cards due in the next 5 days show on Home.
+- **📊 Budget:** starts with Groceries $400, Food delivery $250 and Eating out $300, each counted from a Money category from both Macs' uploads, with who spent what. Add, change or remove lines; look back or ahead a month.
+- **🫙 Joint savings:** separate from checking and starting at $0. Make jars with a goal; 🪙 put money in (a coin drops in and the gold rises) or take it out. Each jar shows how much of its goal is saved.
+
+**Dark mode:** Settings → Appearance: Light, Dark, or Like my phone (the default). Every screen, each phone remembering its own.
+
+**Database:** run `supabase/migrations/20270101000001_finance.sql` (safe to run twice).
+
 ## 0.15.1: Money: hide cards, updated memos, quicker tags (2026-12-31)
 
 - **Pay your cards:** ✕ hides a card you don't use; **Show hidden** brings it back. Remembered on each Mac.
