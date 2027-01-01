@@ -260,6 +260,24 @@ export type Database = {
         Update: Partial<BudgetLineRow>
         Relationships: []
       }
+      calendar_events: {
+        Row: CalendarEventRow
+        Insert: Partial<CalendarEventRow> & { household_id: string; title: string; starts_on: string }
+        Update: Partial<CalendarEventRow>
+        Relationships: []
+      }
+      office_days: {
+        Row: OfficeDayRow
+        Insert: Partial<OfficeDayRow> & { household_id: string; member_id: string; day: string; mode: OfficeMode }
+        Update: Partial<OfficeDayRow>
+        Relationships: []
+      }
+      office_usual: {
+        Row: OfficeUsualRow
+        Insert: Partial<OfficeUsualRow> & { household_id: string; member_id: string; weekday: number; mode: OfficeMode }
+        Update: Partial<OfficeUsualRow>
+        Relationships: []
+      }
       money_stores: {
         Row: MoneyStoreRow
         Insert: Partial<MoneyStoreRow> & { household_id: string; name: string }
@@ -670,3 +688,37 @@ export type FinancePaid = FinancePaidRow
 export type SavingsJar = SavingsJarRow
 export type FinanceMove = FinanceMoveRow
 export type BudgetLine = BudgetLineRow
+
+// ---------------------------------------------------------------------------
+// Calendar (week 14)
+// ---------------------------------------------------------------------------
+export type OfficeMode = 'home' | 'drive' | 'train'
+export type CalendarEventKind = 'event' | 'birthday' | 'anniversary' | 'yearly'
+export type CalendarRepeat = 'none' | 'weekly' | 'monthly' | 'yearly'
+type CalendarEventRow = {
+  id: string
+  household_id: string
+  title: string
+  emoji: string | null
+  kind: CalendarEventKind
+  starts_on: string
+  /** 'HH:MM:SS', or null for all day. */
+  start_time: string | null
+  minutes: number | null
+  /** Member ids it's for; empty = everyone. */
+  who: string[]
+  repeat: CalendarRepeat
+  repeat_until: string | null
+  year: number | null
+  remind: 'none' | 'day' | 'day_before'
+  place: string | null
+  note: string | null
+  uid: string | null
+  created_at: string
+  created_by: string | null
+}
+type OfficeDayRow = { household_id: string; member_id: string; day: string; mode: OfficeMode; updated_at: string }
+type OfficeUsualRow = { household_id: string; member_id: string; weekday: number; mode: OfficeMode }
+export type CalendarEvent = CalendarEventRow
+export type OfficeDay = OfficeDayRow
+export type OfficeUsual = OfficeUsualRow

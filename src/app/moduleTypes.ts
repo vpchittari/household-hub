@@ -24,6 +24,10 @@ export type AppModule = {
   HomeFooter?: LazyExoticComponent<ComponentType>
   /** false: no tab in the tab bar (the module is reached from Home). Default true. */
   tab?: boolean
+  /** On wide screens (iPad, computer) the tabs are a side bar: true shows a tab-less module there too. */
+  rail?: boolean
+  /** On wide screens, use the whole width instead of a phone-width column (the calendar dashboard). */
+  wide?: boolean
   /** false hides the tab and its Home card without deleting any code. */
   enabled: boolean
 }
